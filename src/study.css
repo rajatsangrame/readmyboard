@@ -1,0 +1,201 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Study screen (src/study/view.ts) on the shared board page (.bp).
+   Open chapters are tabs in the page header (desktop only); the panel holds
+   the chapter's title, Moves / Chapters tabs, the move tree and comment, or
+   the folder tree. Shared panel pieces (.an-headrow, .an-pv, .an-pane,
+   .an-moves) come from src/analysis.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Header: open-chapter tabs, then actions ──────────────────────────── */
+.st-top {
+  gap: var(--sp-3);
+}
+.st-top .tp-crumb[hidden] {
+  display: none;
+}
+.st-top .st-tabs {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  align-items: stretch;
+  min-height: 0;
+  margin-left: calc(-1 * var(--sp-2));
+  background: none;
+  border: 0;
+  gap: 2px;
+}
+.st-top .st-tabs[hidden] {
+  display: none;
+}
+.st-top .st-tab {
+  align-self: center;
+  height: var(--h-control-sm);
+  max-width: 220px;
+  padding: 0 4px 0 10px;
+  border: 0;
+  border-radius: var(--r-md);
+  color: var(--text-3);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-regular);
+  margin: 0;
+}
+.st-top .st-tab:hover {
+  background: var(--hover);
+  color: var(--text-2);
+}
+.st-top .st-tab--on,
+.st-top .st-tab--on:hover {
+  background: var(--active);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.st-top .st-tab--on::before {
+  display: none;
+}
+.st-top .st-tab__icon .lucide {
+  width: 14px;
+  height: 14px;
+}
+.st-top .st-tab__hint {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.st-top .st-tab:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+/* Tabs are a desktop pattern; a phone shows one chapter at a time. */
+@media (max-width: 820px) {
+  .st-top .st-tabs {
+    display: none;
+  }
+}
+
+/* ── Panel head: chapter title ────────────────────────────────────────── */
+.st-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.st-bp .st-name {
+  max-width: 100%;
+  gap: var(--sp-2);
+  font-family: var(--sans);
+  font-size: inherit;
+  letter-spacing: 0;
+  color: var(--text);
+}
+.st-bp .st-name .bp__title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-bp .st-name .lucide {
+  flex: none;
+  color: var(--text-3);
+}
+/* A locked chapter: the title isn't a rename button; a small lock says why. */
+.st-bp .st-name--locked {
+  display: flex;
+  align-items: center;
+  cursor: default;
+}
+.st-bp .st-name--locked .lucide {
+  width: 15px;
+  height: 15px;
+  /* .st-name hides its icon until hover; the lock always shows. */
+  opacity: 1;
+}
+/* The lock toggle under the board: quiet when unlocked, marked when locked. */
+.st-lockbtn[aria-pressed="false"] {
+  color: var(--text-3);
+}
+.st-lockbtn[aria-pressed="true"] {
+  color: var(--text);
+}
+.st-sub {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-title .st-sub:last-child {
+  white-space: normal;
+}
+
+/* ── Moves pane: comment box under the move tree ──────────────────────── */
+.st-bp .st-comment {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+.st-bp .st-comment[hidden] {
+  display: none;
+}
+.st-bp .st-comment textarea {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--text);
+  font-size: var(--fs-base);
+}
+.st-bp .st-comment textarea:focus {
+  border-color: var(--line-2);
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.st-bp .st-comment textarea:disabled {
+  background: none;
+  color: var(--text-3);
+}
+.an-moves .st-move__c .lucide {
+  color: var(--text-3);
+}
+
+/* ── Chapters pane: the folder tree, flat in the panel ───────────────── */
+.st-bp .st-tree {
+  position: static;
+  margin: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.st-bp .st-tree__head {
+  min-height: 30px;
+  padding: 0 var(--sp-2) var(--sp-2);
+  background: none;
+  border: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+.st-bp .st-tree__body {
+  padding: 0;
+  max-height: none;
+  overflow: visible;
+}
+.st-bp .st-row {
+  padding: 5px var(--sp-2) 5px calc(var(--sp-2) + var(--d, 0) * 14px);
+  border-radius: var(--r-md);
+  font-size: var(--fs-base);
+  color: var(--text-2);
+}
+.st-bp .st-row:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.st-bp .st-row--on {
+  background: var(--active);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.st-bp .st-row--on .st-row__icon .lucide {
+  color: var(--text);
+}

@@ -1,0 +1,429 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Analysis screen (src/analysis/view.ts) on the shared board page (.bp).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* The page header keeps its actions on phones (only the crumb is dropped). */
+@media (max-width: 820px) {
+  .tp-head.tp-head--actions {
+    display: flex;
+    padding: 0 var(--sp-2);
+    overflow-x: auto;
+  }
+  .tp-head--actions .tp-crumb {
+    display: none;
+  }
+  .tp-head--actions .tp-topics {
+    margin-left: auto;
+  }
+}
+
+/* ── Panel head: tabs, engine toggle, engine line ─────────────────────── */
+.an-headrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.an-tabn {
+  margin-left: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.ui-step[aria-selected="true"] .an-tabn {
+  color: inherit;
+  opacity: 0.7;
+}
+.an-tabn:empty {
+  display: none;
+}
+.an-engine[aria-pressed="true"] {
+  color: var(--text);
+}
+.an-engine[aria-pressed="false"] {
+  color: var(--text-3);
+}
+
+/* The engine's score and line, one row; keeps its space when switched off. */
+.an-pv .sb__pv {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  min-height: 24px;
+  font-size: var(--fs-sm);
+}
+.an-pv .sb__score {
+  position: static;
+  flex: none;
+  min-width: 48px;
+  padding: 1px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: #f2f2f2;
+  color: #1c1b19;
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0;
+  text-align: center;
+}
+.an-pv .sb__score--black {
+  background: #3c3934;
+  border-color: #3c3934;
+  color: #f2f2f2;
+}
+.an-pv .sb__pv-body {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.an-pv .sb__pv-d {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+.an-pv .sb__pv-line {
+  font-family: var(--sans);
+  color: var(--text-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ── Panes ────────────────────────────────────────────────────────────── */
+.an-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.an-pane[hidden] {
+  display: none;
+}
+
+/* Move tree: flat in the panel, no box of its own. */
+.an-moves.st-moves {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  background: none;
+  line-height: 2;
+}
+.an-moves .st-move {
+  font-family: var(--sans);
+  font-size: var(--fs-base);
+  /* Regular weight: the highlight marks the current move, not boldness. */
+  font-weight: var(--fw-regular);
+}
+.an-moves .st-move--on {
+  background: var(--inv);
+  color: var(--on-inv);
+}
+.an-moves .st-move--var {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+}
+.an-moves .st-moves__empty {
+  margin: 0;
+  color: var(--text-3);
+}
+
+/* The game loaded from "Your games". */
+.an-loaded {
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: none;
+}
+.an-loaded[hidden] {
+  display: none;
+}
+
+/* ── Your games ───────────────────────────────────────────────────────── */
+.an-find {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.an-find .an-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.an-find .an-filters .field--search {
+  grid-column: 1 / -1;
+}
+.an-find .an-score {
+  margin: 0;
+  color: var(--text-2);
+}
+.an-find .an-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 calc(-1 * var(--sp-2));
+}
+.an-find .an-row {
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  padding: 6px var(--sp-2);
+}
+.an-find .an-row:hover {
+  background: var(--hover);
+}
+.an-find .an-row--on {
+  background: var(--active);
+}
+.an-find .an-empty {
+  margin: 0;
+  color: var(--text-3);
+}
+
+/* ── Board editor (Set up): board left, settings as the panel ─────────── */
+.an-editor {
+  container-type: size;
+  box-sizing: border-box;
+  height: calc(100dvh - var(--topbar-h));
+  padding: var(--page-pad);
+}
+.an-editor .ed {
+  display: flex;
+  gap: var(--board-gap);
+  justify-content: center;
+  align-items: flex-start;
+  height: 100%;
+}
+.an-editor .ed__board-col {
+  flex: none;
+  gap: var(--sp-2);
+  /* Board plus a tray above and below, each tray one square (an eighth of
+     the board) tall: width × 1.25 plus the gaps must fit the height. */
+  width: min(
+    calc((100cqh - 2 * var(--sp-2) - 4px) * 0.8),
+    calc(100cqw - var(--panel-w) - var(--board-gap))
+  );
+  /* The trays size their pieces from this column: 12.5cqi = one square. */
+  container-type: inline-size;
+}
+.an-editor .ed__board {
+  padding-bottom: 0;
+}
+/* Spare pieces: a tray the board's width, each piece exactly one square,
+   so the spares are drawn at the board's own scale. */
+.an-editor .ed-spares.cg-wrap {
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.an-editor .ed-spares.cg-wrap piece {
+  width: calc(12.5cqi - 0.25px);
+  height: calc(12.5cqi - 0.25px);
+  border-radius: var(--r-sm);
+  background-size: 88%;
+  background-position: center;
+  background-repeat: no-repeat;
+  transition: background-color var(--dur) var(--ease);
+}
+.an-editor .ed-spares.cg-wrap piece:hover {
+  background-color: var(--hover);
+}
+.an-editor .ed-spares.cg-wrap piece.ed-spare--on {
+  background-color: var(--active);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.an-editor .ed-spares.cg-wrap piece:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.an-editor .ed__side {
+  flex: none;
+  width: var(--panel-w);
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  gap: var(--sp-5);
+  padding: var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.an-editor .ed__lbl {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+.an-editor .ed__hint {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.an-editor .ed-seg {
+  border-color: var(--line);
+  border-radius: var(--r-md);
+}
+.an-editor .ed-seg__b {
+  height: var(--h-control-sm);
+  padding: 0 10px;
+  background: none;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+.an-editor .ed-seg__b + .ed-seg__b {
+  border-left-color: var(--line);
+}
+.an-editor .ed-seg__b--on {
+  background: var(--sel);
+  box-shadow: var(--sel-shadow);
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.an-editor .ed__row {
+  gap: var(--sp-1);
+}
+.an-editor .ed__foot {
+  margin-top: auto;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 820px) {
+  .an-editor {
+    container-type: normal;
+    height: auto;
+    padding: var(--sp-3) 0 var(--sp-10);
+  }
+  .an-editor .ed {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .an-editor .ed__board-col {
+    width: 100%;
+  }
+  .an-editor .ed-spares.cg-wrap {
+    border-radius: 0;
+    border-width: 1px 0;
+  }
+  .an-editor .ed__side {
+    width: 100%;
+    max-height: none;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+}
+
+/* ── Review: the blunder check ────────────────────────────────────────── */
+.an-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.an-review .tr-sol__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.an-review__side h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--sp-1);
+}
+/* Number, White's move, Black's (as .gm-moves--timed); side lines below. */
+.an-moves.an-moves--table {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--sp-2);
+  row-gap: 2px;
+  line-height: 1.8;
+}
+
+/* A side line: its own line under the move it replaces, across the table. */
+.an-var {
+  grid-column: 1 / -1;
+  margin: 2px 0 4px 2.4em;
+  padding: 2px 0 2px var(--sp-2);
+  border-left: 2px solid var(--line);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+.an-var .st-move {
+  margin: 0;
+}
+
+/* In the move list, after a flagged move: the engine's choice there. */
+.an-best {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ok, #3a8a4a) 14%, transparent);
+  color: var(--ok, #3a8a4a);
+  font-size: 0.85em;
+  font-weight: var(--fw-medium);
+}
+.an-best::before {
+  content: "best ";
+  font-weight: var(--fw-regular);
+  opacity: 0.8;
+}
+
+/* Both players side by side. */
+.an-vs {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-md);
+}
+.an-vs th,
+.an-vs td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-weight: var(--fw-regular);
+}
+.an-vs tbody th {
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.an-vs thead th {
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.an-vs thead .pl-swatch {
+  display: inline-block;
+  vertical-align: -1px;
+  margin-right: 6px;
+}
+.an-vs__acc td {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+}
+.an-vs__acc td.is-better {
+  color: var(--text);
+}
+.an-review .gm-found__row.is-on {
+  background: var(--active);
+}
+.an-review__status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--text-2);
+}
+.an-review__status svg {
+  animation: spin 1s linear infinite;
+}

@@ -1,0 +1,416 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Games screen (src/games/view.ts): a dense list, then each game on the
+   shared board page. Panel pieces (.an-pane, .an-moves, .an-tabn) come from
+   src/analysis.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+.gm .tp-head {
+  gap: var(--sp-3);
+}
+.gm-views {
+  flex: none;
+}
+.gm-acct {
+  flex: none;
+  color: var(--text-2);
+}
+.gm-acct .lucide:last-child {
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+}
+.gm-acct__pic {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.gm-acct__pic--none {
+  display: grid;
+  place-items: center;
+  background: var(--active);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+.gm .tp-topics {
+  margin-left: auto;
+}
+.gm-meta {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.gm-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--h-control-sm);
+  padding: 0 8px 0 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+.gm-back:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.gm-back .lucide {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 820px) {
+  /* Phones keep the way back; the players are in the panel. */
+  .gm .tp-head--actions .tp-crumb {
+    display: flex;
+    flex: none;
+  }
+  .gm .tp-crumb > :not(.gm-back) {
+    display: none;
+  }
+  .gm .tp-topics .ui-btn span,
+  .gm-meta {
+    display: none;
+  }
+}
+
+/* ── Status rows: sync settings, analysis progress, errors ───────────── */
+.gm-status:empty {
+  display: none;
+}
+.gm-opts,
+.gm-queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--page-pad);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+}
+.gm-opts .chk {
+  color: var(--text-2);
+}
+.gm-queue {
+  position: relative;
+}
+.gm-queue__t {
+  flex: 1;
+  min-width: 0;
+}
+.gm-queue__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--line);
+}
+.gm-queue__fill {
+  height: 100%;
+  background: var(--text-2);
+  transition: width 0.3s var(--ease);
+}
+.gm-status .g-error {
+  margin: var(--sp-3) var(--page-pad) 0;
+}
+
+/* ── List page ────────────────────────────────────────────────────────── */
+.gm-page {
+  max-width: 1120px;
+  margin-inline: auto; /* wide screens: centred beside the nav, not stuck left */
+  padding: var(--sp-4) var(--page-pad) var(--sp-12);
+}
+.gm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.gm-filters .field--search {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+.gm-filters #f-count {
+  margin-left: auto;
+}
+.gm-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+.gm-row {
+  display: grid;
+  grid-template-columns: 28px minmax(140px, 1.2fr) minmax(0, 2fr) 150px 160px 72px 96px;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 40px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gm-row:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+/* The game last opened: easy to find again on the way back. */
+.gm-row--last {
+  background: var(--active);
+  color: var(--text);
+}
+.gm-row:focus-visible {
+  outline-offset: -2px;
+}
+.gm-row > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gm-row__opp {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.gm-row__opp em,
+.gm-player em {
+  font-style: normal;
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+.gm-row__end,
+.gm-row__found,
+.gm-row__tc,
+.gm-row__date {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.gm-row__date {
+  text-align: right;
+}
+/* A blunder in the opening stands out from the quiet columns. */
+.gm-row__found--bad {
+  color: var(--danger);
+}
+.gm-res {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: var(--r-sm);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+}
+.gm-res--win {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+.gm-res--loss {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.gm-res--draw {
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+.gm-empty {
+  margin: 0;
+  padding: var(--sp-4) var(--sp-2);
+  color: var(--text-3);
+}
+@media (max-width: 820px) {
+  .gm-page {
+    padding: var(--sp-3) var(--sp-3) var(--sp-10);
+  }
+  .gm-filters .field--search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  /* Two lines: opponent and date; opening and findings. */
+  .gm-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas: "res opp date" "res op found";
+    row-gap: 0;
+    padding: var(--sp-2);
+  }
+  .gm-res {
+    grid-area: res;
+  }
+  .gm-row__opp {
+    grid-area: opp;
+  }
+  .gm-row__op {
+    grid-area: op;
+    font-size: var(--fs-sm);
+  }
+  .gm-row__found {
+    grid-area: found;
+    text-align: right;
+  }
+  .gm-row__date {
+    grid-area: date;
+  }
+  .gm-row__tc,
+  .gm-row__end {
+    display: none;
+  }
+}
+
+/* ── Welcome (no account yet) ─────────────────────────────────────────── */
+.gm-welcome {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-10);
+  color: var(--text-2);
+  line-height: var(--lh-prose);
+}
+.gm-welcome p {
+  margin: 0;
+}
+.gm-welcome__t {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.gm-welcome__list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+/* ── Game page panel ──────────────────────────────────────────────────── */
+.gm-players {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: var(--sp-3);
+  row-gap: 2px;
+  align-items: center;
+}
+.gm-player {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-weight: var(--fw-medium);
+}
+.gm-player span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gm-players .gm-res {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-size: var(--fs-sm);
+}
+.gm-nag {
+  margin-left: 2px;
+  font-weight: var(--fw-semibold);
+}
+.gm-nag--inaccuracy {
+  color: var(--text-3);
+}
+.gm-nag--mistake {
+  color: var(--warn);
+}
+.gm-nag--blunder {
+  color: var(--danger);
+}
+.st-move--on .gm-nag {
+  color: inherit;
+}
+.gm-found {
+  list-style: none;
+  margin: 0 calc(-1 * var(--sp-2));
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.gm-found__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  border-radius: var(--r-md);
+}
+.gm-found__row:hover {
+  background: var(--hover);
+}
+.gm-found__go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gm-found__move {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.gm-found__sev,
+.gm-found__best {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+
+/* ── Opening report: a page, quieter table ────────────────────────────── */
+.gm-page .op-table {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+/* ── Moves with the time each took (games whose PGN has clocks) ───────── */
+/* A table, like chess.com's: number, White's move, Black's move, then both
+   times at the row's end, as in Play (.pl-mvts in play.css): each after a
+   bar as wide as the time against the game's longest move. */
+.an-moves.gm-moves--timed {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr) minmax(0, 1fr) auto;
+  column-gap: var(--sp-2);
+  row-gap: 2px;
+  line-height: 1.8;
+}
+.gm-mvno {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  align-self: center;
+}
+.gm-mv {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.gm-moves--timed .pl-mvts {
+  align-self: center;
+}

@@ -1,0 +1,3758 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Older screen styles still in use (dialogs, selects, the
+   PGN viewer, camera, opening report…). Tokens, type scale, themes and the
+   shared board page: src/foundations.css. Each screen's own styles:
+   src/trainer.css, analysis.css, study.css, games.css, play.css, library.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
+body {
+  /* Colours, font and size come from src/foundations.css. */
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+#app {
+  min-height: 100vh;
+}
+button {
+  font-family: inherit;
+}
+
+/* Lucide icons: inherit text color, block layout, sensible default size */
+.lucide {
+  width: 18px;
+  height: 18px;
+  display: block;
+  stroke: currentColor;
+  flex: 0 0 auto;
+}
+
+/* Always reserve the scrollbar's strip, so a page growing past the window
+   (a longer list, a longer move tree) doesn't narrow it and nudge the board. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* One width for every area, so page titles share a left edge as you switch. */
+.main {
+  padding: 26px clamp(20px, 4vw, 44px) 64px;
+  max-width: 1420px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ── 2-Section Split Stage (Board on left, scrollable commentary & controls on right) ── */
+
+@container stage (max-width: 680px) {
+  .stage-split {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+  .stage-split__side {
+    max-height: none;
+    height: auto;
+  }
+}
+
+/* ── Board sizing (shared by trainer chessground + lpv) ─────────────────────── */
+.board-wrap {
+  display: block;
+  padding: 0 0 14px;
+}
+.board {
+  display: block;
+  width: min(var(--board-max), 100%);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  padding-bottom: 0;
+  margin: 0 auto;
+  outline: none !important;
+}
+.board:focus,
+.board:focus-visible,
+.board *:focus,
+.board *:focus-visible {
+  outline: none !important;
+}
+/* Board sits flat on the page — no shadow / frame */
+.cg-wrap {
+  box-shadow: none;
+  border-radius: 0;
+  outline: none !important;
+}
+
+/* Clicking/dragging the board (or UI chrome) must not start a text selection */
+.board-wrap,
+.board,
+.cg-wrap,
+.cg-wrap *,
+.lpv__board,
+.lpv__controls {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+/* …but keep the readable text selectable/copyable */
+.lpv__moves,
+.lpv__moves comment,
+.lpv__moves variation,
+.feedback {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  user-select: text;
+}
+
+/* Coordinates: small, subtle, OUTSIDE the board */
+.cg-wrap coords,
+.cg-wrap coords coord {
+  color: var(--text-3) !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  font-family: var(--sans) !important;
+  font-size: 9px !important;
+  font-weight: 600;
+}
+.cg-wrap coords.ranks {
+  left: -14px !important;
+  right: auto !important;
+  width: 11px;
+  align-items: center;
+}
+.cg-wrap coords.files {
+  left: 0 !important;
+  width: 100% !important;
+  bottom: -16px !important;
+  height: 13px !important;
+  text-transform: lowercase !important;
+}
+.cg-wrap coords coord {
+  text-align: center;
+}
+.viewer .lpv__board {
+  padding-left: 14px;
+  padding-bottom: 22px;
+}
+
+/* ── Controls / buttons ────────────────────────────────────────────────────── */
+
+.btn {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--hair-2);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 8px 15px;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.btn:hover {
+  background: var(--fill-2);
+  border-color: var(--mut);
+}
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-inv);
+}
+.btn--primary:hover {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+}
+
+/* ── Feedback ──────────────────────────────────────────────────────────────── */
+.feedback {
+  min-height: 44px;
+  margin-top: 12px;
+  font-size: 13.5px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--fill);
+  border: 1px solid var(--hair);
+  color: var(--ink);
+}
+.feedback--ok {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.feedback--no {
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
+}
+.feedback--reveal {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+}
+.feedback .plan {
+  display: block;
+  margin-top: 5px;
+  color: var(--sub);
+  line-height: 1.5;
+}
+
+/* A move in the author's analysis: reads as text, click to see it on the board */
+.mv {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  margin: 0 -1px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.mv:hover {
+  background: var(--fill-2);
+}
+.mv--on,
+.mv--on:hover {
+  background: var(--active);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.gt__prompt {
+  font-size: 14px;
+  margin-bottom: 12px;
+  min-height: 20px;
+  color: var(--sub);
+}
+.gt__reply {
+  margin-top: 7px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.mono {
+  font-family: var(--mono);
+}
+
+.empty-state,
+div.empty {
+  padding: 48px 40px;
+  text-align: center;
+  color: var(--mut);
+  font-size: 14px;
+  background: var(--paper);
+  border: 1px dashed var(--hair-2);
+  border-radius: 12px;
+}
+
+/* Brown/wood board (2×2 SVG tile → crisp axis-aligned squares) */
+cg-board {
+  background-color: var(--sq-light) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges' preserveAspectRatio='none'%3E%3Crect width='2' height='2' fill='%23f0d9b5'/%3E%3Crect x='1' width='1' height='1' fill='%23b58863'/%3E%3Crect y='1' width='1' height='1' fill='%23b58863'/%3E%3C/svg%3E") !important;
+  background-size: 25% 25% !important;
+  background-position: 0 0 !important;
+  background-repeat: repeat !important;
+}
+cg-board square.last-move {
+  background-color: var(--last-move) !important;
+}
+
+/* ── lichess-pgn-viewer panel (light) ──────────────────────────────────────── */
+.viewer {
+  width: 100%;
+  max-width: min(1200px, 100%);
+}
+/* lpv makes the board focusable (arrow-key nav) and draws a green focus outline
+   around the whole viewer — kill it (keeps keyboard nav, drops the box). */
+.viewer.lpv:focus,
+.viewer.lpv:focus-visible,
+.lpv:focus {
+  outline: none !important;
+}
+.lpv {
+  --c-lpv-bg: var(--paper);
+  --c-lpv-bg-movelist: var(--paper);
+  --c-lpv-font: var(--ink);
+  --c-lpv-font-shy: var(--mut);
+  --c-lpv-border: var(--hair);
+  --c-lpv-current-move: var(--accent);
+  --c-lpv-accent: var(--accent);
+  --c-lpv-accent-over: var(--on-inv);
+  --controls-height: 3em;
+  font-size: 15px;
+  border: 0 !important;
+  box-shadow: none !important;
+  column-gap: 16px;
+}
+/* Board large on the left (greedy up to its cap), moves take the exact remainder.
+   Note: lichess-pgn-viewer adds its .lpv classes onto our .viewer node itself,
+   so these are compound selectors on one element, not descendant selectors. */
+.viewer.lpv--moves-right {
+  grid-template-columns: min(var(--board-study-max), calc(100% - 280px)) minmax(
+      260px,
+      1fr
+    ) !important;
+  grid-template-rows: auto var(--controls-height);
+}
+/* When the stage is too narrow to fit board + moves side by side, stack them. */
+@container stage (max-width: 640px) {
+  .viewer.lpv--moves-right {
+    grid-template-areas: "board" "controls" "side" !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto var(--controls-height) minmax(180px, 46vh) !important;
+  }
+}
+
+.lpv__side {
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.lpv__moves {
+  line-height: 1.9;
+  padding: 10px 12px 16px;
+}
+.lpv__moves index,
+.lpv__moves > index {
+  font-family: var(--mono);
+  font-size: 0.78em;
+  color: var(--mut) !important;
+  font-weight: 500;
+}
+.lpv__moves move,
+.lpv__moves > move {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 0.95em !important;
+  padding: 2px 7px !important;
+  border-radius: 5px;
+  font-feature-settings: "tnum" 1;
+}
+.lpv__moves move.empty {
+  background: transparent !important;
+  border: none !important;
+  padding: 2px 7px !important;
+  opacity: 0.35;
+  font-weight: 400;
+}
+.lpv__moves move:not(.empty):hover {
+  background: var(--fill-2) !important;
+  color: var(--ink) !important;
+}
+.lpv__moves move.current {
+  background: var(--accent) !important;
+  color: var(--on-inv) !important;
+}
+/* Annotation notes — soft cards */
+.lpv__moves comment,
+.lpv__moves > comment {
+  flex: 0 0 calc(100% - 4px);
+  font-family: var(--sans);
+  font-size: 0.84em;
+  line-height: 1.55;
+  color: var(--sub) !important;
+  background: var(--fill) !important;
+  border: none !important;
+  border-left: 3px solid var(--accent-line) !important;
+  border-radius: 0 7px 7px 0 !important;
+  margin: 6px 2px 8px !important;
+  padding: 7px 11px !important;
+}
+/* Variations — soft rounded sub-blocks */
+.lpv__moves variation,
+.lpv__moves > variation {
+  flex: 0 0 calc(100% - 4px);
+  display: block;
+  background: var(--fill) !important;
+  border: none !important;
+  border-radius: 7px !important;
+  margin: 5px 2px 6px !important;
+  padding: 5px 9px !important;
+  font-size: 0.82em;
+  line-height: 1.55;
+}
+.lpv__moves > variation move {
+  font-size: 1em !important;
+  padding: 1px 4px !important;
+}
+/* Controls bar — transparent (blends with the page); dark, clearly-visible arrows perfectly centered */
+.lpv__controls {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  margin-top: 6px !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 0 !important;
+}
+.lpv__controls .lpv__fbt,
+.lpv__controls .lpv__controls__goto,
+.lpv__controls .lpv__controls__menu {
+  border: 0 !important;
+  border-radius: 8px !important;
+  color: var(--ink) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 38px !important;
+  font-size: 1.4em !important;
+  flex: 1 1 0 !important;
+  cursor: pointer;
+  background: transparent;
+  transition:
+    background 0.12s,
+    color 0.12s;
+  box-sizing: border-box !important;
+}
+.lpv__controls .lpv__fbt::before,
+.lpv__controls .lpv__icon::before {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  text-align: center !important;
+  margin: 0 auto !important;
+  line-height: 1 !important;
+}
+.lpv__controls .lpv__controls__menu {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  font-size: 1.1em !important;
+}
+.lpv__controls .lpv__fbt:hover:not(.disabled):not([disabled]) {
+  background: var(--fill-2) !important;
+  color: var(--ink) !important;
+}
+.lpv__controls .lpv__fbt.disabled,
+.lpv__controls .lpv__fbt[disabled] {
+  opacity: 0.25 !important;
+  cursor: default;
+}
+.lpv__menu {
+  background: var(--paper) !important;
+  box-shadow: var(--shadow-md);
+}
+.lpv__menu .lpv__fbt {
+  color: var(--ink) !important;
+  justify-content: flex-start;
+  text-transform: none !important;
+  font-size: 0.95em !important;
+  padding: 0.7em 1.1em;
+  border-bottom: 1px solid var(--hair);
+}
+.lpv__menu .lpv__fbt:hover:not(.disabled) {
+  background: var(--fill-2) !important;
+}
+
+/* ── Shared controls ───────────────────────────────────────────────────── */
+:is(.gm, .pl, .an, .st) .btn,
+:is(.gm, .pl, .an, .st) a.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+:is(.gm, .pl, .an, .st) .btn .lucide {
+  width: 15px;
+  height: 15px;
+}
+.btn--ghost {
+  background: transparent;
+  border-color: var(--hair);
+  color: var(--sub);
+}
+.btn--sm {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+.btn--lg {
+  font-size: 14.5px;
+  padding: 11px 20px;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--sub);
+  cursor: pointer;
+  user-select: none;
+}
+.chk input {
+  accent-color: var(--accent);
+}
+.sel-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+:is(.gm, .pl, .an, .st) select {
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--hair-2);
+  border-radius: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.note-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sub);
+  background: var(--fill);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 0 0 14px;
+}
+.note-line .lucide {
+  width: 16px;
+  height: 16px;
+  color: var(--gold);
+}
+.empty--inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--mut);
+  padding: 14px 0;
+}
+
+/* ── Header: accounts, sync, analysis ──────────────────────────────────── */
+.games-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.games-title h1 {
+  font-family: var(--display);
+  font-size: 30px;
+  margin: 2px 0 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.g-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  border-radius: 10px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
+  color: var(--no);
+}
+.g-error .lucide {
+  width: 16px;
+  height: 16px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-inv);
+  background: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+.toast--err {
+  background: var(--no);
+}
+
+/* ── Filters + games list ──────────────────────────────────────────────── */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.field--search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  background: var(--paper);
+  border: 1px solid var(--hair-2);
+  border-radius: 8px;
+  min-width: 210px;
+}
+.field--search .lucide {
+  width: 15px;
+  height: 15px;
+  color: var(--mut);
+}
+.field--search input {
+  border: none;
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 8px 0;
+  width: 100%;
+  color: var(--ink);
+}
+
+/* Side by side, the list and the open game pin to the window's top once the
+   header scrolls away (games/view.ts sizes the board for that, PIN_TOP = 12px). */
+
+/* Your colour: a small white or black square, like a piece's square. The
+   border keeps the black one visible on the dark theme too. */
+.grow__disc {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid var(--hair-2);
+  flex: 0 0 auto;
+}
+.grow__disc--w {
+  background: #fff;
+}
+.grow__disc--b {
+  background: #2b2b2b;
+}
+
+/* No card: the game sits on the page like the book's boards, so the board
+   gets the width the frame and its padding used to take. */
+
+.mlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+
+/* ── Opening report ────────────────────────────────────────────────────── */
+.op-table {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.op-head,
+.op-cells {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px 70px 70px 70px 90px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 16px;
+}
+.op-head {
+  font-size: 11px;
+  color: var(--mut);
+  border-bottom: 1px solid var(--hair);
+  background: var(--fill);
+}
+.op-head .num,
+.op-cells .num {
+  text-align: right;
+}
+.op-cells {
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13.5px;
+  text-align: left;
+}
+.op-cells:hover {
+  background: var(--fill);
+}
+.op-row + .op-row {
+  border-top: 1px solid var(--hair);
+}
+.op-row--open {
+  background: var(--accent-soft);
+}
+.op-row--open .op-cells:hover {
+  background: transparent;
+}
+.op-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  min-width: 0;
+}
+.op-name .chev .lucide {
+  width: 15px;
+  height: 15px;
+  color: var(--mut);
+}
+.op-score {
+  font-weight: 700;
+}
+.op-score--ok {
+  color: var(--ok);
+}
+.op-score--mid {
+  color: var(--sub);
+}
+.op-score--bad {
+  color: var(--no);
+}
+.op-wdl {
+  display: flex;
+  gap: 2px;
+  height: 7px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--fill-2);
+}
+.op-wdl i:nth-child(1) {
+  background: var(--ok);
+}
+.op-wdl i:nth-child(2) {
+  background: var(--mut);
+}
+.op-wdl i:nth-child(3) {
+  background: var(--no);
+}
+.op-detail {
+  padding: 4px 16px 18px;
+  background: var(--paper);
+  border-top: 1px solid var(--hair);
+}
+.op-detail__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.leaks {
+  display: grid;
+  gap: 8px;
+}
+.leak {
+  border: 1px solid var(--hair);
+  border-radius: 11px;
+  padding: 12px 14px;
+}
+.leak--blunder {
+  border-left: 3px solid var(--no);
+}
+.leak--mistake {
+  border-left: 3px solid var(--warn);
+}
+.leak--inaccuracy {
+  border-left: 3px solid var(--mut);
+}
+.leak__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.leak__count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--on-inv);
+  background: var(--ink);
+  border-radius: 5px;
+  padding: 1px 7px;
+}
+.leak__move {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14px;
+}
+.leak__sev {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mut);
+}
+.leak--blunder .leak__sev {
+  color: var(--no);
+}
+.leak__loss {
+  font-size: 12px;
+  color: var(--no);
+  font-weight: 600;
+}
+.leak__best {
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 5px;
+}
+.leak__best b {
+  font-family: var(--mono);
+  color: var(--ok);
+}
+.leak__acts {
+  display: flex;
+  gap: 7px;
+  margin-top: 10px;
+}
+.leak__board {
+  margin-top: 12px;
+}
+.leak__board .viewer {
+  --board-study-max: min(calc(100vh - 320px), 440px);
+}
+
+/* ── Saved positions ───────────────────────────────────────────────────── */
+
+.saved-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.saved-split {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.srow {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.srow:hover {
+  border-color: var(--hair-2);
+}
+.srow--on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.srow__t {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.srow__m {
+  font-size: 11.5px;
+  color: var(--mut);
+}
+.sdetail {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  padding: 16px 18px 18px;
+}
+.sdetail__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.sdetail__head h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.sdetail__sub {
+  font-size: 12.5px;
+  color: var(--mut);
+  margin: 3px 0 0;
+}
+.sdetail__board .viewer {
+  --board-study-max: min(calc(100vh - 320px), 520px);
+}
+.sdetail__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+.answer {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--fill);
+  border-radius: 11px;
+}
+.answer__row {
+  font-size: 13.5px;
+  color: var(--sub);
+}
+.answer__row b {
+  font-family: var(--mono);
+}
+.answer__row--bad b {
+  color: var(--no);
+}
+.answer__row--good b {
+  color: var(--ok);
+}
+.answer__note {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 9px 0 0;
+}
+.answer--hidden {
+  text-align: center;
+}
+.answer--hidden p {
+  font-size: 14px;
+  color: var(--sub);
+  margin: 0 0 12px;
+}
+
+/* ── Narrow screens ────────────────────────────────────────────────────── */
+@media (max-width: 820px) {
+  .games-top {
+    align-items: flex-start;
+  }
+  
+  
+  
+  /* Phone columns: opening, score, leaks. Games count and ACPL are dropped —
+     both are repeated in the expanded detail, and score is the headline.
+     nth-child, not nth-of-type: the opening name is a <span> too, so
+     nth-of-type would count it and shift every column by one. */
+  .op-head,
+  .op-cells {
+    grid-template-columns: minmax(0, 1fr) 58px 52px;
+    column-gap: 8px;
+  }
+  .op-head > *:nth-child(2),
+  .op-head > *:nth-child(4),
+  .op-head > *:nth-child(6),
+  .op-cells > *:nth-child(2),
+  .op-cells > *:nth-child(4),
+  .op-wdl {
+    display: none;
+  }
+  .op-head,
+  .op-cells {
+    padding-inline: 14px;
+  }
+  
+}
+
+/* ── Dialogs ───────────────────────────────────────────────────────────── */
+.dlg {
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: min(440px, calc(100vw - 32px));
+  width: 100%;
+}
+.dlg::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(2px);
+}
+.dlg__form {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 22px 22px 18px;
+  box-shadow: var(--shadow-pop);
+  display: grid;
+  gap: 14px;
+}
+.dlg[open] .dlg__form {
+  animation: dlg-in 0.16s ease-out;
+}
+@keyframes dlg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg[open] .dlg__form {
+    animation: none;
+  }
+}
+.dlg__head {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+}
+.dlg__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+.dlg__icon--danger {
+  background: var(--danger-bg);
+  color: var(--no);
+}
+.dlg__icon .lucide {
+  width: 18px;
+  height: 18px;
+}
+.dlg__title {
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 1px 0 0;
+}
+.dlg__body {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--sub);
+  margin: 5px 0 0;
+  text-wrap: pretty;
+}
+.dlg__label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--mut);
+  padding: 0;
+}
+.dlg__input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--paper);
+  border: 1.5px solid var(--hair-2);
+  border-radius: 10px;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+  margin-top: -6px;
+}
+.dlg__input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.dlg__input--bad {
+  border-color: var(--no);
+}
+.dlg__input--bad:focus-within {
+  box-shadow: 0 0 0 3px var(--danger-bg);
+}
+.dlg__at {
+  display: grid;
+  place-items: center;
+  color: var(--mut);
+}
+.dlg__at .lucide {
+  width: 16px;
+  height: 16px;
+}
+.dlg__input input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  padding: 11px 0;
+  color: var(--ink);
+  min-width: 0;
+}
+.dlg__hint {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--mut);
+  margin: -8px 0 0;
+}
+.dlg__hint b {
+  color: var(--sub);
+  font-weight: 600;
+}
+.dlg__hint--bad {
+  color: var(--no);
+  font-weight: 500;
+}
+.dlg__kinds {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 7px;
+}
+.dlg__kinds legend {
+  margin-bottom: 7px;
+}
+.dlg__kinds--quiet {
+  opacity: 0.92;
+}
+.kind {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1.5px solid var(--hair);
+  border-radius: 11px;
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+.kind:hover {
+  border-color: var(--hair-2);
+}
+.kind input {
+  accent-color: var(--accent);
+  margin-top: 2px;
+}
+.kind:has(input:checked) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.kind__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.kind__t {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.kind__t .lucide {
+  width: 15px;
+  height: 15px;
+  color: var(--mut);
+}
+.kind:has(input:checked) .kind__t .lucide {
+  color: var(--accent-2);
+}
+.kind__d {
+  font-size: 12.5px;
+  color: var(--sub);
+  line-height: 1.4;
+}
+.dlg__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+.dlg__foot .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+}
+.btn--danger {
+  background: var(--no);
+  border-color: var(--no);
+  color: var(--bg);
+}
+.btn--danger:hover {
+  background: color-mix(in srgb, var(--danger) 85%, var(--text));
+  border-color: color-mix(in srgb, var(--danger) 85%, var(--text));
+}
+
+/* ── Action menu dialog ─────────────────────────────────────────────── */
+/* Opened from a button (wide screens): a dropdown next to it, not a dialog
+   in the middle of the page. dialog.ts places it. */
+.dlg--anchored {
+  position: fixed;
+  margin: 0;
+  width: auto;
+  min-width: 220px;
+  max-width: min(360px, calc(100vw - 16px));
+  /* Hidden for the one frame before it's placed. */
+  visibility: hidden;
+  /* A modal dialog clips to its box: the menu's shadow then shows as a grey
+     square around its rounded corners. Let it spill over instead. */
+  overflow: visible;
+}
+.dlg--anchored[style*="inset"] {
+  visibility: visible;
+}
+.dlg--anchored::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.dlg--menu.dlg--anchored .dlg__form {
+  padding: 6px;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+/* The title says what the button already says; a note (body) stays. */
+.dlg--menu.dlg--anchored .dlg__icon,
+.dlg--menu.dlg--anchored .dlg__title {
+  display: none;
+}
+.dlg--menu.dlg--anchored .dlg__head {
+  padding: 6px 10px 2px;
+}
+.dlg--menu.dlg--anchored .dlg__head:not(:has(.dlg__body)) {
+  display: none;
+}
+.dlg--menu.dlg--anchored .dlg__action {
+  padding: 8px 10px;
+}
+.dlg--menu .dlg__form {
+  padding: 22px 14px 14px;
+  gap: 10px;
+}
+.dlg--menu .dlg__head {
+  padding: 0 8px 4px;
+}
+.dlg__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dlg__action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  font-family: var(--sans);
+  font-size: var(--t-base, 13.5px);
+  font-weight: 500;
+  color: var(--ink);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.dlg__action:hover {
+  background: var(--fill-2, rgba(0, 0, 0, 0.05));
+}
+.dlg__action .lucide {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  opacity: 0.55;
+}
+.dlg__action--danger {
+  color: var(--no, #c53030);
+}
+.dlg__action--danger .lucide {
+  opacity: 0.85;
+}
+.dlg__action--danger:hover {
+  background: var(--danger-bg);
+}
+
+/* Draws the eye to Sync after an account is added but nothing fetched yet. */
+
+@keyframes nudge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--active);
+  }
+}
+
+@media (max-width: 520px) {
+  .dlg {
+    max-width: 100%;
+    margin: auto auto 0;
+  }
+  .dlg__form {
+    border-radius: 18px 18px 0 0;
+    padding: 20px 18px calc(16px + env(safe-area-inset-bottom));
+  }
+  .dlg__foot {
+    flex-direction: column-reverse;
+  }
+  .dlg__foot .btn {
+    width: 100%;
+    justify-content: center;
+    padding: 12px 16px;
+  }
+}
+
+/* Dialogs keep their own slightly larger type scale. */
+.dlg {
+  /* One scale, six steps. Everything in the section picks from these. */
+  --t-xs: 11.5px; /* uppercase labels */
+  --t-sm: 12.5px; /* meta, captions */
+  --t-base: 13.5px; /* UI body */
+  --t-md: 15px; /* emphasis, inputs */
+  --t-lg: 19px; /* panel titles */
+  --t-xl: clamp(26px, 4.2vw, 33px); /* page title */
+  --lh-tight: 1.25;
+  --lh-body: 1.55;
+  /* The Study / Analysis board: as big as the window's height allows once the
+     page header, tabs and chapter title are above it and the engine line below. */
+  --st-board: max(380px, calc(100vh - 330px));
+}
+
+.games-title h1 {
+  font-size: var(--t-xl);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 1px 0 0;
+}
+
+.sdetail__head h3 {
+  font-family: var(--display);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: var(--lh-tight);
+}
+
+/* Prose gets a measure; nothing reads well at 1200px wide.
+   The welcome paragraphs are deliberately absent: they are set by class in the
+   empty-state block below, and a `.welcome p` here would outrank those. */
+.dlg__body,
+.kind__d,
+.answer__note,
+.leak__best {
+  max-width: 62ch;
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+
+/* Section and column headers: small, uppercase, tracked. Form field labels are
+   deliberately NOT in this group — see .dlg__label below. */
+.op-head {
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+
+/* Numbers in columns must line up, so every numeric run is tabular. */
+.num,
+.op-score,
+.leak__loss,
+.leak__count,
+.leak__move {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Moves are notation: mono, and never wrapped mid-move. */
+.leak__move,
+.leak__best b,
+.answer__row b {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  white-space: nowrap;
+}
+
+/* ── Opening table ─────────────────────────────────────────────────────── */
+.op-cells {
+  font-size: var(--t-base);
+}
+.op-name {
+  letter-spacing: -0.005em;
+}
+.op-score {
+  font-size: var(--t-base);
+}
+
+/* ── Saved list ────────────────────────────────────────────────────────── */
+.srow__t {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--t-base);
+  letter-spacing: -0.005em;
+}
+.srow__t .lucide {
+  width: 14px;
+  height: 14px;
+  color: var(--mut);
+  flex: 0 0 auto;
+}
+.srow--on .srow__t .lucide {
+  color: var(--accent-2);
+}
+.srow__m {
+  font-size: var(--t-sm);
+}
+.chk--drill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.chk--drill .lucide {
+  width: 15px;
+  height: 15px;
+  color: var(--mut);
+}
+.answer--hidden p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--t-md);
+}
+.answer--hidden .lucide {
+  width: 17px;
+  height: 17px;
+  color: var(--gold);
+}
+.answer__row {
+  font-size: var(--t-base);
+  line-height: 1.7;
+}
+
+/* ── Buttons with trailing icons ───────────────────────────────────────── */
+:is(.gm, .pl, .an, .st) .btn--sm .lucide {
+  width: 14px;
+  height: 14px;
+}
+
+/* The viewer already stacks board-over-moves inside a `stage` container (see
+   the @container rule above). Declaring these panels as that container lets a
+   narrow detail column stack too, instead of squeezing the board to nothing. */
+.sdetail__board,
+.leak__board {
+  container-type: inline-size;
+  container-name: stage;
+}
+
+/* Below this the detail column can't hold a board and a move list side by side,
+   so the split becomes one column well before the phone breakpoint. */
+@media (max-width: 1200px) {
+  .saved-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  
+  
+}
+
+/* ── Touch targets and horizontal scrolling on phones ──────────────────── */
+@media (max-width: 820px) {
+  /* 44px is the smallest target a thumb hits reliably. */
+  :is(.gm, .pl, .an, .st) .btn,
+:is(.gm, .pl, .an, .st) select,
+.field--search {
+    min-height: 44px;
+  }
+  :is(.gm, .pl, .an, .st) .btn--sm {
+    min-height: 36px;
+  }
+  .srow {
+    padding: 12px;
+  }
+  
+  .chk {
+    min-height: 32px;
+  }
+  .chk input {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* The filter row reads better as two even columns than as a ragged wrap. */
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  
+  .field--search {
+    grid-column: 1 / -1;
+  }
+  
+
+  /* Sync controls: two even columns of time classes, then the range on its
+     own row — compact enough that Sync stays above the fold. */
+  
+  
+  .chk {
+    min-height: 40px;
+  }
+  .sel-inline {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+  .sel-inline select {
+    flex: 1;
+  }
+}
+
+/* iOS Safari zooms the page when a focused input is under 16px, which throws
+   the layout off and can't be undone without a tap. Keep every text field at
+   16px on phones; the surrounding scale stays as it is. */
+@media (max-width: 820px) {
+  .dlg__input input,
+  .field--search input,
+  :is(.gm, .pl, .an, .st) select {
+    font-size: 16px;
+  }
+  .field--search input {
+    padding: 10px 0;
+  }
+}
+
+/* Without this the browser draws its own blue ring, which clashes with the
+   green accent everywhere else. Scoped to controls so the board keeps the
+   focus treatment the viewer gives it. */
+:is(.gm, .pl, .an, .st) button:focus-visible,
+:is(.gm, .pl, .an, .st) select:focus-visible,
+:is(.gm, .pl, .an, .st) input:focus-visible,
+:is(.gm, .pl, .an, .st) a:focus-visible,
+.dlg button:focus-visible,
+.dlg input[type="radio"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+/* A menu item shows focus like a selected row: opening the menu focuses the
+   first item, and a ring there reads as already chosen. */
+.dlg .dlg__action:focus-visible {
+  outline: none;
+  background: var(--active);
+}
+
+/* The text field already shows focus through its wrapper's ring. */
+.dlg__input input:focus-visible {
+  outline: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   My Games · form controls
+   The native select was carrying the platform's own chevron, which is a
+   different weight and alignment from every other arrow in the app, and the
+   filter row was ragged because each control sized to its longest option.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:is(.gm, .pl, .an, .st) select {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+  background-color: var(--paper);
+  /* Lucide's chevron-down, so it matches the chevrons drawn as real icons.
+     Hardcoded muted stroke: currentColor doesn't resolve inside a data URI. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238b919b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 15px 15px;
+  border: 1px solid var(--hair-2);
+  border-radius: 9px;
+  /* Right padding clears the chevron. */
+  padding: 8px 30px 8px 11px;
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s,
+    background-color 0.12s;
+}
+:is(.gm, .pl, .an, .st) select:hover {
+  border-color: var(--mut);
+  background-color: var(--fill);
+}
+
+/* The same ring the dialog's text field uses, rather than a hard outline
+   sitting outside the control at its own radius — that read as a second
+   border. Applies to pointer focus too, which is when a select is usually
+   open. */
+:is(.gm, .pl, .an, .st) select:focus,
+:is(.gm, .pl, .an, .st) select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.field--search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+:is(.gm, .pl, .an, .st) .field--search input:focus-visible {
+  outline: none;
+}
+
+/* Even widths: the four filters share the space left by the search field so
+   the row reads as one control group instead of four odd-sized pills. */
+.filters {
+  gap: 8px;
+}
+.filters .field--search {
+  flex: 1 1 210px;
+  min-width: 170px;
+  max-width: 320px;
+  border-radius: 9px;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+.filters select {
+  flex: 1 1 0;
+  min-width: 132px;
+  max-width: 190px;
+}
+
+/* With no games there is nothing to show beside the list, and an empty
+   bordered card looks like something failed to load. */
+
+@media (max-width: 820px) {
+  .filters select,
+  .filters .field--search {
+    flex: none;
+    min-width: 0;
+    max-width: none;
+  }
+  :is(.gm, .pl, .an, .st) select {
+    background-position: right 11px center;
+    padding: 10px 34px 10px 12px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   My Games · custom dropdown
+   The native <select> above is left styled as a fallback: if the enhancer in
+   select.ts never runs, the control still looks right and still works. Once it
+   does run, the native element is hidden and these take over — including the
+   popup, which the OS would otherwise draw in its own theme.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.sel {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+.sel select {
+  display: none;
+}
+
+/* ── Trigger ───────────────────────────────────────────────────────────── */
+.sel__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-family: inherit;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--hair-2);
+  border-radius: 9px;
+  padding: 8px 10px 8px 11px;
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s,
+    background 0.12s;
+}
+.sel__btn:hover {
+  border-color: var(--mut);
+  background: var(--fill);
+}
+.sel__btn:focus-visible,
+.sel--open .sel__btn {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.sel__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sel__chev {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  background: no-repeat center / 15px 15px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238b919b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  transition: transform 0.15s;
+}
+.sel--open .sel__chev {
+  transform: rotate(180deg);
+}
+
+/* ── Popup ─────────────────────────────────────────────────────────────── */
+.sel__pop {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 5px);
+  left: 0;
+  min-width: 100%;
+  max-width: min(320px, 80vw);
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 11px;
+  box-shadow: var(--shadow-pop);
+  animation: sel-in 0.12s ease-out;
+}
+.sel--up .sel__pop {
+  top: auto;
+  bottom: calc(100% + 5px);
+  transform-origin: bottom left;
+}
+@keyframes sel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+.sel--up .sel__pop {
+  animation-name: sel-in-up;
+}
+@keyframes sel-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sel__pop {
+    animation: none;
+  }
+  .sel__chev {
+    transition: none;
+  }
+}
+
+.sel__opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 7px 7px;
+  border-radius: 7px;
+  font-size: var(--t-sm);
+  line-height: 1.3;
+  color: var(--sub);
+  cursor: pointer;
+  user-select: none;
+}
+/* Hover and keyboard share one highlight, so there is never a second
+   "where am I" marker competing with the pointer. */
+.sel__opt--active {
+  background: var(--fill-2);
+  color: var(--ink);
+}
+.sel__opt--on {
+  color: var(--accent-2);
+  font-weight: 600;
+}
+.sel__opt--on.sel__opt--active {
+  background: var(--accent-soft);
+}
+.sel__tick {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+}
+.sel__opt--on .sel__tick {
+  background: no-repeat center / 14px 14px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2355841f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+.sel__txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Fitting into the rows that used to hold bare selects ──────────────── */
+.filters .sel {
+  flex: 1 1 0;
+  min-width: 132px;
+  max-width: 190px;
+}
+.sel-inline .sel {
+  flex: 1;
+}
+
+@media (max-width: 820px) {
+  .filters .sel {
+    flex: none;
+    min-width: 0;
+    max-width: none;
+  }
+  .sel__btn {
+    min-height: 44px;
+    font-size: 16px;
+    padding: 10px 12px;
+  }
+  /* Comfortable thumb targets, and room to show more of the list. */
+  .sel__opt {
+    min-height: 44px;
+    font-size: 15px;
+    padding: 9px 12px 9px 8px;
+  }
+  .sel__pop {
+    max-height: min(320px, 50vh);
+    max-width: none;
+  }
+}
+
+/* ── Study page ────────────────────────────────────────────────────────── */
+
+.study-head__note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  color: var(--mut);
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  padding: 6px 13px;
+  margin: 0;
+}
+.study-head__note .lucide {
+  width: 14px;
+  height: 14px;
+}
+/* ── Folder tree ───────────────────────────────────────────────────────── */
+.study-tree {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.st-tree__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--fill);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--mut);
+}
+.st-tree__body {
+  padding: 6px;
+  max-height: calc(100vh - 240px);
+  overflow-y: auto;
+}
+.st-tree__empty {
+  font-size: var(--t-sm);
+  line-height: 1.5;
+  color: var(--mut);
+  padding: 12px 10px;
+  margin: 0;
+  text-wrap: pretty;
+}
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  /* --d is the nesting depth; the tree indents by it. */
+  padding: 7px 8px 7px calc(8px + var(--d, 0) * 14px);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: var(--t-base);
+  color: var(--sub);
+  user-select: none;
+}
+.st-row:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+.st-row--on {
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-weight: 600;
+}
+.st-row__chev .lucide,
+.st-row__icon .lucide {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+.st-row__chev .lucide {
+  color: var(--mut);
+}
+.st-row__icon .lucide {
+  color: var(--gold);
+}
+.st-row--chapter .st-row__icon .lucide {
+  color: var(--mut);
+}
+.st-row--on .st-row__icon .lucide {
+  color: var(--accent-2);
+}
+.st-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-row__n {
+  font-size: var(--t-xs);
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+.st-row__menu {
+  border: none;
+  background: none;
+  padding: 2px;
+  cursor: pointer;
+  color: var(--mut);
+  opacity: 0;
+  border-radius: 5px;
+}
+.st-row:hover .st-row__menu {
+  opacity: 1;
+}
+.st-row__menu:hover {
+  background: var(--fill-2);
+  color: var(--ink);
+}
+.st-row__menu .lucide {
+  width: 13px;
+  height: 13px;
+}
+
+/* ── Chapter header ────────────────────────────────────────────────────── */
+
+.st-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--display);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-align: left;
+}
+.st-name .lucide {
+  width: 14px;
+  height: 14px;
+  color: var(--mut);
+  opacity: 0;
+}
+.st-name:hover .lucide {
+  opacity: 1;
+}
+
+/* ── Board + side ──────────────────────────────────────────────────────── */
+
+.sb {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+}
+/* Rank coords are drawn 14px outside the board's left edge, which is exactly
+   where the eval bar sits — reserve that strip inside the wrapper so the two
+   never share it. */
+.sb__board-wrap {
+  flex: 1;
+  min-width: 0;
+  max-width: min(100%, var(--st-board));
+  padding-left: 15px;
+}
+.sb__board-wrap .board {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+/* Evaluation bar: White fills from the bottom, as on Lichess. */
+.sb__bar {
+  position: relative;
+  width: 16px;
+  flex: 0 0 auto;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #3c3934;
+  align-self: stretch;
+}
+.sb__fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 50%;
+  background: #f2f2f2;
+  transition: height 0.25s ease-out;
+}
+.sb__score {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: #3c3934;
+  font-variant-numeric: tabular-nums;
+}
+/* Black ahead: the label moves to the top, where the dark area now is. */
+.sb__bar--black .sb__score {
+  bottom: auto;
+  top: 3px;
+  color: #f2f2f2;
+}
+.sb__pv {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-top: 9px;
+  min-height: 20px;
+  font-size: var(--t-sm);
+}
+.sb__pv-d {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--mut);
+  flex: 0 0 auto;
+}
+.sb__pv-line {
+  font-family: var(--mono);
+  color: var(--sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Move tree ─────────────────────────────────────────────────────────── */
+
+.st-moves {
+  border: 1px solid var(--hair);
+  border-radius: 11px;
+  padding: 10px;
+  min-height: 180px;
+  max-height: 340px;
+  overflow-y: auto;
+  line-height: 1.9;
+  background: var(--fill);
+}
+.st-moves__empty {
+  font-size: var(--t-sm);
+  color: var(--mut);
+  margin: 0;
+  line-height: 1.5;
+}
+.st-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.st-move:hover {
+  background: var(--fill-2);
+}
+.st-move--on {
+  background: var(--accent);
+  color: var(--on-inv);
+  font-weight: 700;
+}
+.st-move em {
+  font-style: normal;
+  color: var(--mut);
+  font-weight: 500;
+}
+.st-move--on em {
+  color: color-mix(in srgb, var(--on-inv) 72%, transparent);
+}
+/* Variations step in and lighten, so depth reads without a tree diagram. */
+.st-move--var {
+  font-size: 12px;
+  color: var(--sub);
+  margin-left: calc(var(--vd, 1) * 2px);
+}
+.st-move__br {
+  font-style: normal;
+  color: var(--mut);
+}
+.st-move__c .lucide {
+  width: 11px;
+  height: 11px;
+  color: var(--gold);
+}
+.st-move--on .st-move__c .lucide {
+  color: var(--on-inv);
+}
+
+.st-comment label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.st-comment label .lucide {
+  width: 13px;
+  height: 13px;
+}
+.st-comment textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: var(--t-base);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--hair-2);
+  border-radius: 9px;
+  padding: 9px 11px;
+  resize: vertical;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+.st-comment textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.st-comment textarea:disabled {
+  background: var(--fill);
+  color: var(--mut);
+}
+
+/* The save dialog's folder select isn't a ring-on-focus wrapper. */
+.dlg__input--plain {
+  border: none;
+  padding: 0;
+  margin-top: -6px;
+}
+.dlg__input--plain:focus-within {
+  box-shadow: none;
+}
+.dlg__input--plain .sel,
+.dlg__input--plain select {
+  width: 100%;
+}
+.dlg__newfolder {
+  display: grid;
+  gap: 6px;
+  margin-top: -4px;
+}
+/* No arbitrary cap: the dialog's own max-height handles tall content, and the
+   cap was making short dialogs scroll for no reason. */
+.dlg--prompt textarea {
+  max-height: 80vh;
+}
+
+@media (max-width: 1100px) {
+  
+  .st-tree__body {
+    max-height: 260px;
+  }
+  
+  .st-moves {
+    max-height: 220px;
+  }
+}
+
+/* The score was being clipped: 16px of bar can't hold "+0.40". Widened, with
+   the type tightened so a mate score fits too. */
+.sb__bar {
+  width: 24px;
+}
+.sb__score {
+  font-size: 9px;
+  letter-spacing: -0.03em;
+}
+
+/* The score sits under the board, not inside the bar: at a width that looks
+   right beside a board the bar is ~24px, and "+0.21" needs 37px. The bar stays
+   purely visual; the number goes where it can be read. */
+.sb__bar {
+  width: 14px;
+}
+.sb__score {
+  /* Resets the absolute positioning from when this lived inside the bar —
+     without it the span still stretches edge to edge. */
+  position: static;
+  flex: 0 0 auto;
+  min-width: 52px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: #f2f2f2;
+  border: 1px solid var(--hair-2);
+  border-radius: 6px;
+  padding: 2px 7px;
+  text-align: center;
+}
+/* Black ahead: invert, matching the dark end of the bar. */
+.sb__score--black {
+  background: #3c3934;
+  border-color: #3c3934;
+  color: #f2f2f2;
+}
+.sb__pv-body {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  min-width: 0;
+}
+
+/* ── Mistakes marked in the game's move list ───────────────────────────── */
+.lpv-nag {
+  font-weight: 700;
+  margin-left: 1px;
+}
+.lpv__moves move.lpv-blunder,
+.lpv__moves move.lpv-blunder .lpv-nag {
+  color: var(--no);
+}
+.lpv__moves move.lpv-mistake,
+.lpv__moves move.lpv-mistake .lpv-nag {
+  color: var(--warn);
+}
+.lpv__moves move.lpv-inaccuracy,
+.lpv__moves move.lpv-inaccuracy .lpv-nag {
+  color: var(--text-3);
+}
+/* Keep them legible when that move is the one being viewed. */
+.lpv__moves move.current.lpv-blunder,
+.lpv__moves move.current.lpv-mistake,
+.lpv__moves move.current.lpv-inaccuracy,
+.lpv__moves move.current .lpv-nag {
+  color: inherit;
+}
+
+/* `display: grid` on the wrapper was beating the UA's `[hidden]` rule, so the
+   new-folder field showed even when an existing folder was picked. */
+.dlg__newfolder[hidden] {
+  display: none;
+}
+.dlg__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-sm);
+  color: var(--sub);
+  background: var(--fill);
+  border-radius: 9px;
+  padding: 9px 12px;
+  margin: -4px 0 0;
+}
+.dlg__summary .lucide {
+  width: 14px;
+  height: 14px;
+  color: var(--mut);
+  flex: 0 0 auto;
+}
+.dlg__summary b {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* These name the field right under them; uppercase + bold + wide tracking is a
+   treatment for section and column headers, and in a three-field dialog it
+   shouted over the values. Sentence case, quieter weight, closer to its input. */
+.dlg__label {
+  display: block;
+  font-size: var(--t-base);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  color: var(--sub);
+  margin-bottom: 7px;
+}
+/* The label sat 8px from its input via a negative margin on the input; now the
+   label owns that spacing, so the input doesn't need to pull itself up. */
+.dlg__label + .dlg__input {
+  margin-top: -7px;
+}
+.st-comment .dlg__label {
+  color: var(--mut);
+}
+
+/* A scrollbar down the side of a small alert looks like a defect. It's hidden
+   rather than disabled: on a short window the dialog can still be scrolled
+   with the wheel, a trackpad, touch or the keyboard, so nothing becomes
+   unreachable — only the bar itself goes. */
+.dlg {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.dlg::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* The dropdown inside a dialog keeps a scrollbar, but a slim styled one: with
+   a long folder list it's the only cue that there are more options below. */
+.sel__pop {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-2) transparent;
+}
+.sel__pop::-webkit-scrollbar {
+  width: 10px;
+}
+.sel__pop::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sel__pop::-webkit-scrollbar-thumb {
+  background: var(--hair-2);
+  border-radius: 5px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.sel__pop::-webkit-scrollbar-thumb:hover {
+  background: var(--mut);
+  background-clip: content-box;
+}
+
+/* Board, move list, and the game search, side by side. The search column is
+   the point of the page, so it gets a real width rather than the scraps. */
+
+.an-find {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.an-find__note {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  opacity: 0.7;
+}
+
+.an-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.an-filters .field--search {
+  grid-column: 1 / -1;
+}
+.an-filters select,
+.an-filters input {
+  width: 100%;
+  font-size: 12px;
+}
+
+.an-score {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.82;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.an-score__pct {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.an-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.an-empty {
+  margin: 6px 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  opacity: 0.7;
+}
+
+.an-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.an-row:hover {
+  background: var(--fill);
+}
+.an-row--on {
+  border-color: var(--accent);
+  background: var(--fill);
+}
+.an-row__dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+.an-row__dot--win {
+  background: var(--ok);
+}
+.an-row__dot--draw {
+  background: var(--mut);
+}
+.an-row__dot--loss {
+  background: var(--no);
+}
+.an-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.an-row__top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.an-row__top b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 130px;
+}
+.an-row__elo,
+.an-row__as {
+  font-size: 11px;
+  opacity: 0.6;
+}
+.an-row__sub {
+  font-size: 11px;
+  opacity: 0.62;
+}
+
+/* `display: flex` below would otherwise beat the [hidden] attribute and leave
+   an empty card sitting there when no game is loaded. */
+.an-loaded[hidden] {
+  display: none;
+}
+.an-loaded {
+  border: 1px solid var(--hair);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.an-loaded__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.an-loaded__lbl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  opacity: 0.6;
+}
+.an-loaded__lbl .lucide {
+  width: 13px;
+  height: 13px;
+}
+.an-loaded__players {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.an-loaded__meta {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  opacity: 0.7;
+}
+.an-res {
+  font-weight: 600;
+}
+.an-res--win {
+  color: var(--ok);
+}
+.an-res--loss {
+  color: var(--no);
+}
+
+@media (max-width: 1180px) {
+  
+  .an-find {
+    grid-column: 1 / -1;
+    max-height: none;
+  }
+}
+
+/* ── Reading view (a practice book's running text) ─────────────────────────── */
+.rd {
+  max-width: 760px;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.rd p {
+  margin: 0 0 12px;
+}
+.rd-head {
+  margin-bottom: 18px;
+}
+.rd-head__k {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mut);
+  margin: 0 0 2px !important;
+}
+.rd-head__t {
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 1.2;
+  margin: 0;
+}
+.rd-h {
+  font-family: var(--display);
+  font-size: 19px;
+  margin: 8px 0 10px;
+}
+.rd .rd-meta {
+  color: var(--sub);
+  font-size: 13px;
+}
+/* A paragraph that is only moves: the author's line resuming between notes. */
+.rd .rd-moves {
+  font-weight: 700;
+}
+.rd-fig {
+  margin: 18px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+/* A square box by padding, so the board inside never depends on its own content. */
+.rd-board {
+  position: relative;
+  width: min(360px, 100%);
+}
+.rd-board::before {
+  content: "";
+  display: block;
+  padding-top: 100%;
+}
+.rd-board > .rd-cg {
+  position: absolute;
+  inset: 0;
+}
+.rd-board--none::before {
+  display: none;
+}
+.rd-board--none {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  border: 1px dashed var(--hair-2);
+  border-radius: 8px;
+  color: var(--mut);
+  font-size: 13px;
+}
+.rd-cap {
+  margin-top: 14px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--sub);
+}
+.rd-sol {
+  margin: 0 0 16px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.rd-sol > summary {
+  cursor: pointer;
+  padding: 9px 14px;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--accent-2);
+  list-style: none;
+}
+.rd-sol > summary::before {
+  content: "▸ ";
+}
+.rd-sol[open] > summary::before {
+  content: "▾ ";
+}
+.rd-sol__body {
+  padding: 2px 14px 4px;
+  border-top: 1px solid var(--hair);
+  padding-top: 12px;
+}
+.rd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 26px 0 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+}
+
+/* The author's paragraph on the move just played */
+.book-note {
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  max-height: 260px;
+  overflow: auto;
+}
+.book-note p {
+  margin: 0;
+}
+
+/* Lucide icons inside trainer controls and labels */
+.btn--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn--icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Multi-line prompt (pasting a PGN): a wider dialog and a real text area. */
+.dlg--wide {
+  max-width: min(640px, calc(100vw - 32px));
+}
+.dlg__input--area {
+  align-items: stretch;
+  padding: 0;
+}
+.dlg__input--area textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 220px;
+  max-height: 55vh;
+  resize: vertical;
+  border: none;
+  outline: none;
+  background: none;
+  padding: 11px 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Study tree drag and drop: the row being dragged, and where it would land */
+.st-row--dragging {
+  opacity: 0.45;
+}
+.st-row--drop {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  border-radius: 8px;
+}
+.st-row--before,
+.st-row--after {
+  position: relative;
+}
+/* Reordering: a line where the row will land, above or below the target. */
+.st-row--before::before,
+.st-row--after::after {
+  content: "";
+  position: absolute;
+  left: calc(8px + var(--d, 0) * 14px);
+  right: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.st-row--before::before {
+  top: -1px;
+}
+.st-row--after::after {
+  bottom: -1px;
+}
+.st-tree__body--drop {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+/* While dragging, leave room under the last row to drop to the top level. */
+.st-tree__body--dragging {
+  padding-bottom: 48px;
+}
+
+/* "Collapse all" in the study tree's header */
+.st-tree__collapse {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mut);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+.st-tree__collapse:hover {
+  background: var(--fill-2);
+  color: var(--ink);
+}
+.st-tree__collapse svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* The strip of open chapters along the top edge of the editor card. */
+.st-tabs {
+  display: flex;
+  align-items: stretch;
+  min-height: 40px;
+  background: var(--fill);
+  border-bottom: 1px solid var(--hair);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.st-tabs[hidden] {
+  display: none;
+}
+.st-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  max-width: 240px;
+  padding: 0 6px 0 12px;
+  border-right: 1px solid var(--hair);
+  color: var(--mut);
+  font-size: var(--t-sm);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+.st-tab:hover {
+  background: var(--fill-2);
+  color: var(--sub);
+}
+.st-tab:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent-line);
+}
+/* The open tab merges into the card below it, topped by an accent line. */
+.st-tab--on,
+.st-tab--on:hover {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  margin-bottom: -1px;
+}
+.st-tab--on::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+}
+.st-tab__icon .lucide {
+  width: 13px;
+  height: 13px;
+  color: var(--mut);
+  display: block;
+}
+.st-tab--on .st-tab__icon .lucide {
+  color: var(--accent-2);
+}
+.st-tab__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-tab__hint {
+  font-size: var(--t-xs);
+  font-weight: 400;
+  color: var(--mut);
+  white-space: nowrap;
+}
+.st-tab__x {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--mut);
+  cursor: pointer;
+  opacity: 0;
+}
+.st-tab--on .st-tab__x,
+.st-tab:hover .st-tab__x,
+.st-tab__x:focus-visible {
+  opacity: 1;
+}
+.st-tab__x:hover {
+  background: var(--fill-2);
+  color: var(--ink);
+}
+.st-tab__x .lucide {
+  width: 13px;
+  height: 13px;
+}
+.st-tab--dragging {
+  opacity: 0.45;
+}
+.st-tab--before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.st-tab--after {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+/* Explorer: keep the folders in view beside a long chapter. */
+@media (min-width: 1101px) {
+  .study-tree {
+    position: sticky;
+    top: 16px;
+  }
+}
+/* Indent guides: a hairline down the left of each open folder's contents. */
+.st-folder__kids {
+  position: relative;
+}
+.st-folder__kids::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: calc(14px + var(--d, 0) * 14px);
+  width: 1px;
+  background: var(--hair);
+  pointer-events: none;
+}
+.st-tree__body:hover .st-folder__kids::before {
+  background: var(--hair-2);
+}
+/* Chapters that are open in a tab but not on screen. */
+.st-row--open {
+  color: var(--ink);
+}
+.st-row--open .st-row__icon .lucide {
+  color: var(--accent);
+}
+.st-row--chapter .st-row__menu {
+  margin-left: -4px;
+}
+
+/* Phones: one chapter at a time — no tab strip, no "new tab" buttons. */
+@media (max-width: 820px) {
+  .st-tabs,
+  .st-row__newtab {
+    display: none;
+  }
+  
+}
+/* Touch screens can't hover, so show the row's buttons outright. */
+@media (hover: none) {
+  .st-row__menu {
+    opacity: 1;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Play — live Lichess games on a real board (src/play/). Everything here is
+   prefixed pl- so it can't touch the other areas. Sized to be read from a
+   distance: big clocks, big "your move" banner.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.pl-head-actions {
+  display: flex;
+  gap: 8px;
+}
+.pl-head-actions .pl-on {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-2);
+}
+
+.pl-input {
+  flex: 1;
+  min-width: 200px;
+  font: inherit;
+  font-size: 15px;
+  padding: 9px 12px;
+  border: 1px solid var(--hair-2);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.pl-input:focus {
+  outline: 2px solid var(--accent-line);
+  border-color: var(--accent);
+}
+.pl-hint {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.pl-hint .lucide {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+
+.pl-error,
+.pl-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.pl-error {
+  background: var(--danger-bg);
+  color: var(--no);
+}
+.pl-notice {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.pl-error .lucide,
+.pl-notice .lucide {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Status pills */
+
+.pl-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mut);
+}
+.pl-dot--on {
+  background: var(--ok);
+}
+.pl-dot--wait {
+  background: var(--gold);
+}
+.pl-dot--err {
+  background: var(--no);
+}
+/* Board + side panel */
+
+.pl-clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+}
+.pl-clock__who {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-clock__time {
+  font-family: var(--mono);
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}
+.pl-clock--active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-line);
+}
+.pl-clock--active .pl-clock__time {
+  color: var(--ink);
+}
+.pl-clock--low .pl-clock__time {
+  color: var(--no);
+}
+.pl-swatch {
+  width: 12px;
+  height: 12px;
+  /* Round, like the side-to-move dots elsewhere: a square read as a checkbox. */
+  border-radius: 50%;
+  border: 1px solid var(--hair-2);
+  flex: none;
+}
+.pl-swatch--white {
+  background: #fff;
+}
+.pl-swatch--black {
+  background: #222;
+}
+.pl-title {
+  color: var(--gold);
+}
+.pl-rating {
+  font-weight: 400;
+  color: var(--mut);
+}
+.pl-you {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-2);
+  background: var(--accent-soft);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.pl-banner {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 17px;
+  color: var(--sub);
+}
+.pl-banner--mine {
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-size: 22px;
+}
+.pl-banner--offer,
+.pl-banner--over {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.pl-banner .lucide {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+}
+.pl-banner__sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+.pl-banner__btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pl-moves {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr;
+  align-content: start;
+  row-gap: 2px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 10px 14px;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.pl-mv-n {
+  color: var(--mut);
+}
+.pl-mv {
+  font-weight: 500;
+}
+.pl-mv--last {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+.pl-mv-empty {
+  grid-column: 1 / -1;
+  color: var(--mut);
+  font-size: 14px;
+}
+.pl-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.pl-gone {
+  font-size: 13.5px;
+  color: var(--warn);
+}
+.pl-more summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--mut);
+  padding: 4px 0;
+}
+
+.pl-cam__tips {
+  margin-top: 16px;
+}
+/* One row: chevron, bulb, label; the chevron turns down when the tips are open. */
+.pl-cam__tips-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--mut);
+  cursor: pointer;
+}
+.pl-cam__tips-btn:hover {
+  color: var(--text);
+}
+.pl-cam__tips-btn .lucide {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.pl-cam__tips .pl-cam__chev {
+  display: flex;
+  transition: transform 0.15s;
+}
+.pl-cam__tips-btn[aria-expanded="true"] .pl-cam__chev {
+  transform: rotate(90deg);
+}
+.pl-cam__tips ul[hidden] {
+  display: none;
+}
+.pl-cam__tips ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.pl-cam__tips b {
+  color: var(--text, inherit);
+  font-weight: 600;
+}
+
+/* Play — shared bits */
+
+.pl-bad {
+  color: var(--no);
+}
+.pl-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pl-hint--top {
+  margin: 0 0 10px;
+}
+.pl-test__row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.pl-test__row select {
+  flex: 1;
+}
+
+/* Play — speech settings */
+
+.pl-more__speech {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+
+.pl-more__speech h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  margin: 0;
+}
+.pl-more__speech h2 .lucide {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+.pl-speech__grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--sub);
+}
+.pl-speech__range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pl-speech__range input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.pl-speech__range output {
+  min-width: 3.5em;
+  font-variant-numeric: tabular-nums;
+}
+.pl-more__speech > .btn {
+  align-self: flex-start;
+}
+
+/* Play — login */
+
+.pl-setup__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@keyframes pl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Play: icons inside hint text sit in the line */
+.pl-hint .lucide {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+/* Play: camera test */
+.pl-cam__view {
+  display: grid;
+  /* The board leads; the camera picture is the check beside it. */
+  /* The board's column (board and moves) gets its full width first; the
+     picture takes the rest, kept narrow: it's only there to check. */
+  grid-template-columns: minmax(0, 1140px) minmax(220px, 300px);
+  gap: 22px;
+  align-items: start;
+  margin-top: 14px;
+}
+.pl-cam__view--solo {
+  grid-template-columns: minmax(0, 880px);
+}
+.pl-cam__view[hidden] {
+  display: none;
+}
+.pl-cam__preview {
+  --st-board: 100%;
+  min-width: 0;
+}
+.pl-cam__preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-left: 35px;
+}
+.pl-cam__preview-bar .pl-btns {
+  margin: 0;
+}
+#cam-engine.is-off {
+  opacity: 0.6;
+}
+/* Hidden from view but still playing: the watcher reads frames from it. */
+.pl-cam__shell--tucked {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.pl-cam__bighead:empty {
+  display: none;
+}
+/* Setting corners: the camera picture fills the screen. */
+.pl-cam__shell--big {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 20px;
+  background: rgba(15, 17, 20, 0.94);
+}
+.pl-cam__shell--big .pl-cam__bighead {
+  width: min(100%, 1400px);
+  /* Room for the tallest of its screens, so switching between them leaves
+     the picture where it is. */
+  min-height: 150px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--paper);
+}
+.pl-cam__bighead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.pl-cam__bighead-row p {
+  margin: 0;
+}
+.pl-cam__bighead .pl-btns {
+  margin: 0;
+}
+.pl-cam__shell--big .pl-cam__stage {
+  /* As big as fits under the bar, keeping the picture's shape. */
+  width: min(100%, calc((100vh - var(--bar-h, 90px) - 64px) * var(--cam-aspect, 1.7778)));
+  flex: 0 0 auto;
+}
+@media (max-width: 1100px) {
+  .pl-cam__view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pl-cam__preview {
+    max-width: 820px;
+  }
+}
+.pl-cam__stage {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+}
+.pl-cam__video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pl-cam__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+/* Over a corner handle: it can be dragged. */
+.pl-cam__overlay--grab {
+  cursor: grab;
+}
+/* The magnifier's crosshairs mark the spot: no mouse pointer on top of them. */
+.pl-cam__overlay--lens {
+  cursor: none;
+}
+.pl-cam__panel {
+  margin-top: 12px;
+}
+/* Camera test page: the pane's gap does the spacing, so its own lines carry no margins. */
+.pl-pane.pl-cam > .pl-hint,
+.pl-pane.pl-cam > .pl-cam__panel,
+.pl-pane.pl-cam > .pl-cam__tips,
+.pl-pane.pl-cam > .pl-cam__panel > .pl-hint:first-child {
+  margin: 0;
+}
+.pl-pane.pl-cam > .pl-hint a {
+  color: var(--text);
+  text-underline-offset: 2px;
+}
+/* Before the camera starts, the empty picture area and panel take no room. */
+.pl-cam__view:not(:has(> :not([hidden]))),
+.pl-cam__panel:empty {
+  display: none;
+}
+/* Example setup photo, shown until the camera starts. */
+.pl-cam__example {
+  margin: 0;
+  max-width: 640px;
+}
+.pl-cam__example[hidden] {
+  display: none;
+}
+.pl-cam__example img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.pl-cam__example figcaption {
+  margin-top: 6px;
+}
+.pl-cam__ask {
+  font-size: 17px;
+  margin: 0;
+}
+.pl-cam__status {
+  margin: 0 0 10px;
+}
+/* Board with the moves beside it. */
+.pl-cam__board-row {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+}
+.pl-cam__board {
+  flex: 0 1 auto;
+  min-width: 0;
+  /* Its width is set to the height left below it (cameraTest.ts fitBoard). */
+  max-width: 100%;
+}
+.pl-cam__moves {
+  /* Never squeezed below a readable width (the board gives way instead);
+     takes more of the room the board leaves, up to a point. */
+  flex: 1 0 260px;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+/* As tall as the board, never taller: the list scrolls inside. */
+.pl-cam__moves-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pl-cam__moves-in > .pl-hint {
+  margin: 12px;
+}
+.pl-cam__list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 4px 0;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+.pl-cam__qhint {
+  margin: 0;
+  padding: 8px 10px;
+  border-top: 1px solid var(--hair);
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .pl-cam__board-row {
+    flex-direction: column;
+  }
+  .pl-cam__moves {
+    flex-basis: 220px;
+    max-width: none;
+  }
+}
+.pl-cam__ask-move {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+}
+.pl-cam__ask-move .pl-cam__status {
+  margin: 0 0 10px;
+}
+/* The game's camera sits in the side column, under the clocks. */
+.pl-cam--live {
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.pl-cam--live .pl-cam__shell:not(.pl-cam__shell--big) .pl-cam__stage {
+  max-width: 100%;
+  margin-top: 10px;
+}
+.pl-cam--live .pl-cam__panel .btn--sm {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.pl-cam__sending {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.pl-cam__device {
+  display: contents;
+}
+
+.pl-cam__copy {
+  color: var(--sub);
+}
+
+/* Watching full screen: the camera's panel rides in the bar over the picture. */
+.pl-cam__fullbar {
+  align-items: flex-start;
+}
+.pl-cam__fullpanel {
+  flex: 1 1 520px;
+  min-width: 0;
+  font-size: 14px;
+}
+.pl-cam__fullpanel .pl-cam__ask-move {
+  margin-top: 8px;
+}
+.pl-cam__fullpanel .pl-btns {
+  margin-top: 8px;
+}
+/* Start watching belongs with the board and moves beside it, which full
+   screen hides: there, it's only after leaving. */
+.pl-cam__fullpanel [data-act="t-watch"] {
+  display: none;
+}
+
+/* Full screen: a button over the camera picture, shown on hover. */
+.pl-cam__fullbtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(15, 17, 20, 0.65);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.pl-cam__stage:hover .pl-cam__fullbtn,
+.pl-cam__fullbtn:focus-visible {
+  opacity: 1;
+}
+.pl-cam__shell--big .pl-cam__fullbtn {
+  display: none;
+}
+
+/* ── Analysis: board editor (Set up) ─────────────────────────────────────── */
+
+.ed {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(260px, 330px);
+  gap: 22px;
+  align-items: start;
+}
+.ed__board-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ed__board {
+  /* Room for the file letters drawn under the board. */
+  padding-bottom: 16px;
+}
+.ed__board .board {
+  width: 100%;
+}
+/* Spare pieces: a row of six above and below the board. They reuse the board's
+   piece images, which are styled for `.cg-wrap piece`. */
+.ed-spares.cg-wrap {
+  /* Boards size .cg-wrap as a square (height 0 + padding); a row of spares
+     takes its natural height instead. */
+  width: auto;
+  height: auto;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+}
+.ed-spares.cg-wrap piece {
+  position: static;
+  display: block;
+  width: min(54px, 12.5vw);
+  height: min(54px, 12.5vw);
+  transform: none;
+  cursor: grab;
+  border-radius: 8px;
+  touch-action: none;
+  /* The board's pieces ignore the pointer (the board handles it); spares must not. */
+  pointer-events: auto;
+}
+.ed-spares.cg-wrap piece:hover {
+  background-color: var(--fill-2);
+}
+.ed-spares.cg-wrap piece.ed-spare--on {
+  background-color: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent-line);
+}
+.ed-board--placing cg-board {
+  cursor: crosshair;
+}
+.ed__side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  padding: 16px;
+}
+.ed__group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ed__row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ed__lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mut);
+}
+.ed__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--sub);
+}
+.ed-seg {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--hair-2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ed-seg__b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  background: var(--paper);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sub);
+  cursor: pointer;
+}
+.ed-seg__b + .ed-seg__b {
+  border-left: 1px solid var(--hair-2);
+}
+.ed-seg__b .lucide {
+  width: 15px;
+  height: 15px;
+}
+.ed-seg__b--on {
+  background: var(--ink);
+  color: var(--on-inv);
+}
+.ed-castles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+}
+.ed-castles input:disabled + span {
+  color: var(--mut);
+}
+#ed-fen {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.ed__error {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--no);
+}
+.ed__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 820px) {
+  .ed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

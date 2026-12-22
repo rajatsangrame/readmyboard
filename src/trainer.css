@@ -1,0 +1,636 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Trainer screen (src/trainer.ts) on the shared board page (.bp).
+   Also: the board-page shell bits every board screen shares — the full-bleed
+   main area, the page header, and coordinates drawn inside the board.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Board pages fill the main column edge to edge. */
+.main.main--board {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* ── Page header: breadcrumb, previous / next topic ───────────────────── */
+.tp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--topbar-h);
+  padding: 0 var(--sp-4) 0 var(--page-pad);
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+}
+.tp-crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  flex: 1;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.tp-crumb a {
+  color: var(--text-3);
+  text-decoration: none;
+}
+.tp-crumb a:hover {
+  color: var(--text);
+}
+.tp-crumb__here {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tp-topics {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex: none;
+}
+.tp-topics a {
+  text-decoration: none;
+}
+.tp-next {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 820px) {
+  .tp-head {
+    display: none;
+  }
+}
+
+/* ── Board: coordinates inside the squares, like chess.com ───────────── */
+.tr-cg {
+  width: 100%;
+  height: 100%;
+}
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords {
+  font-family: var(--sans) !important;
+  font-size: clamp(9px, 1.4cqh, 12px) !important;
+  font-weight: var(--fw-semibold);
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords.ranks {
+  left: 3px !important;
+  right: auto !important;
+  top: 2px !important;
+  width: 12px;
+  align-items: flex-start;
+}
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords.ranks coord {
+  transform: none;
+  text-align: left;
+}
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords.files {
+  left: 0 !important;
+  bottom: 1px !important;
+  width: 100% !important;
+  height: auto !important;
+  text-transform: lowercase !important;
+}
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords.files coord {
+  text-align: right;
+  padding-right: 4px;
+}
+/* Each label takes the colour of the other square, so it reads on both. */
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords coord {
+  color: var(--sq-dark) !important;
+}
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords.ranks:not(.black) coord:nth-child(odd),
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords.ranks.black coord:nth-child(even),
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords.files:not(.black) coord:nth-child(odd),
+:is(.bp__board, .sg-read .lpv__board) .cg-wrap coords.files.black coord:nth-child(even) {
+  color: var(--sq-light) !important;
+}
+@media (max-width: 820px) {
+  :is(.bp__board, .sg-read .lpv__board) .cg-wrap coords {
+    font-size: 10px !important;
+  }
+}
+
+/* ── Panel head ───────────────────────────────────────────────────────── */
+.tr-titlerow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.tr-titlerow .bp__title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tr-count {
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.ui-step .lucide {
+  width: 13px;
+  height: 13px;
+}
+.ui-step[aria-current="step"] .ui-step__done {
+  color: var(--on-inv);
+}
+
+/* Picker (long chapters): the current item; opens the full list. */
+.tr-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: var(--h-control);
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tr-picker:hover {
+  background: var(--hover);
+}
+.tr-picker__t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--fw-medium);
+}
+.tr-picker__n {
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.tr-picker .lucide {
+  width: 16px;
+  height: 16px;
+  color: var(--text-3);
+  transition: transform var(--dur) var(--ease);
+}
+.tr-picker[aria-expanded="true"] .lucide {
+  transform: rotate(180deg);
+}
+
+/* ── The list (picker open) ───────────────────────────────────────────── */
+.tr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0;
+}
+.tr-list[hidden],
+.tr-lesson[hidden],
+.tr-task[hidden] {
+  display: none;
+}
+.tr-levels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2) var(--sp-3);
+}
+.tr-group {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--sp-3) var(--sp-2) var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.tr-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--h-row);
+  padding: 4px var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tr-item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.tr-item[aria-current] {
+  background: var(--active);
+  color: var(--text);
+}
+.tr-item__ic {
+  width: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+.tr-item__ic .lucide {
+  width: 15px;
+  height: 15px;
+}
+.tr-ok {
+  color: var(--ok);
+}
+.tr-todo {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-2);
+}
+.tr-item__t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tr-item__m {
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.tr-empty {
+  padding: var(--sp-2);
+}
+
+/* ── Lesson in the panel ──────────────────────────────────────────────── */
+.tr-lesson.rd {
+  max-width: none;
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-prose);
+  color: var(--text);
+}
+.tr-lesson .rd-head {
+  margin-bottom: var(--sp-3);
+}
+.tr-lesson .rd-head__k {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+.tr-lesson .rd-head__t {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+.tr-lesson .rd-h {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+.tr-lesson .rd-board {
+  width: 100%;
+}
+.tr-lesson__foot {
+  margin-top: var(--sp-5);
+}
+
+/* ── Task: name, prompt, meta ─────────────────────────────────────────── */
+.tr-task {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.tr-task__name {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.tr-task__name:empty {
+  display: none;
+}
+.tr-prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tr-side {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+}
+.tr-side--white {
+  background: #f4f2ee;
+}
+.tr-side--black {
+  background: #1c1b19;
+  border-color: #6c6760;
+}
+.tr-prompt__t {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+.tr-prompt__s {
+  color: var(--text-2);
+}
+.tr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.tr-chip .lucide {
+  width: 13px;
+  height: 13px;
+}
+.tr-chip--btn {
+  cursor: pointer;
+}
+.tr-chip--btn:hover {
+  background: var(--hover);
+}
+.tr-chip--on {
+  color: var(--text);
+  border-color: var(--line-2);
+}
+.tr-chip--up {
+  color: var(--danger);
+  border-color: var(--danger-line);
+}
+.tr-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  cursor: pointer;
+}
+.tr-mark:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.tr-mark[aria-pressed="true"] {
+  color: var(--ok);
+}
+.tr-mark .lucide {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── Feedback, moves, solution ───────────────────────────────────────── */
+.tr-fb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.tr-fb:empty {
+  display: none;
+}
+.tr-fb > p {
+  margin: 0;
+}
+.ui-note .lucide {
+  width: 16px;
+  height: 16px;
+}
+.ui-note--info .ui-note__title {
+  color: var(--text);
+}
+.ui-note__body {
+  line-height: var(--lh-prose);
+}
+.ui-note__body p {
+  margin: 0 0 var(--sp-2);
+}
+.ui-note__body p:last-child {
+  margin-bottom: 0;
+}
+.ui-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding-top: var(--sp-1);
+}
+.tr-fb .book-note {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  max-height: none;
+  overflow: visible;
+}
+.tr-dim {
+  color: var(--text-3);
+}
+.ui-moves__m {
+  text-align: left;
+}
+
+.tr-sol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.tr-sol__head {
+  display: flex;
+  justify-content: space-between;
+}
+.tr-mv {
+  justify-self: start;
+  height: 24px;
+  padding: 0 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+.tr-mv:hover {
+  background: var(--hover);
+}
+.tr-mv[aria-current] {
+  background: var(--inv);
+  color: var(--on-inv);
+}
+.tr-sol__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.tr-sol__nav a {
+  text-decoration: none;
+}
+.tr-sol__text {
+  line-height: var(--lh-prose);
+  color: var(--text);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+.tr-sol__text p {
+  margin: 0 0 var(--sp-2);
+}
+
+.tr-intro {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.tr-intro > summary {
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.tr-intro__body {
+  padding: 0 var(--sp-3) var(--sp-3);
+  line-height: var(--lh-prose);
+}
+.tr-intro__body p {
+  margin: 0 0 var(--sp-2);
+}
+
+/* Keyboard hints only where there's a keyboard. */
+@media (max-width: 820px) {
+  .bp__foot kbd {
+    display: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   A book section's annotated games (src/study.ts) and Guess the move
+   (src/guessTrainer.ts): a toolbar over the board page.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.sg-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--topbar-h);
+  padding: 0 var(--sp-4) 0 var(--page-pad);
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+}
+.sg-pick {
+  width: auto;
+  max-width: 420px;
+  min-width: 0;
+}
+.sg-tts[aria-pressed="false"] {
+  color: var(--text-3);
+}
+/* The toolbar takes a row, so the board page below is that much shorter. */
+.sg .bp {
+  --bp-offset: var(--topbar-h);
+}
+
+/* Read: the PGN viewer laid out as the board page — its board left, its
+   moves and comments as the panel, its controls at the panel's foot. */
+.sg-read .viewer.lpv {
+  display: grid !important;
+  grid-template-areas: "board side" "board controls" !important;
+  grid-template-columns: var(--bp-size) var(--panel-w) !important;
+  grid-template-rows: minmax(0, 1fr) auto !important;
+  column-gap: var(--board-gap) !important;
+  width: auto;
+  max-width: none;
+  height: var(--bp-size);
+  background: none;
+  overflow: visible;
+}
+.sg-read .lpv__board {
+  align-self: start;
+  width: var(--bp-size);
+  padding: 0 !important;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-board);
+}
+.sg-read .lpv__side {
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.sg-read .lpv__moves {
+  font-size: var(--fs-base);
+  line-height: var(--lh-prose);
+}
+.sg-read .lpv__moves comment {
+  color: var(--text-2);
+}
+.sg-read .lpv__controls {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+
+/* Guess the move */
+.gt-bp .gt__prompt {
+  margin: 0;
+  min-height: 0;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+.gt-bp .gt__prompt strong {
+  color: var(--text);
+}
+.gt-bp .feedback {
+  margin: 0;
+}
+
+@media (max-width: 820px) {
+  .sg-bar {
+    padding: 0 var(--sp-2);
+    overflow-x: auto;
+  }
+  .sg-bar .ui-btn span,
+  .sg-bar .tr-mark span,
+  .sg-pick .tr-picker__n {
+    display: none;
+  }
+  .sg-pick {
+    flex: 1 1 auto;
+  }
+  .sg-read .viewer.lpv {
+    grid-template-areas: "board" "controls" "side" !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto auto !important;
+    width: 100%;
+    height: auto;
+  }
+  .sg-read .lpv__board {
+    width: 100%;
+    border-radius: 0;
+  }
+  .sg-read .lpv__side {
+    border: 0;
+    border-radius: 0;
+  }
+  .sg-read .lpv__controls {
+    border-width: 1px 0;
+    border-radius: 0;
+  }
+}

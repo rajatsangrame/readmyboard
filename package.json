@@ -1,0 +1,41 @@
+{
+  "name": "readmyboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "imports": {
+    "#private-books": "./src/data/no-private-books.ts"
+  },
+  "description": "readmyboard: play online chess on your physical board, with chess study tools",
+  "scripts": {
+    "dev": "next dev -p 5173",
+    "build": "node scripts/copy-engine.mjs && node scripts/copy-vision.mjs && next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "validate": "node --experimental-strip-types scripts/validate.ts",
+    "check-fundamentals": "node --experimental-strip-types scripts/check_fundamentals.ts",
+    "postinstall": "node scripts/copy-engine.mjs && node scripts/copy-vision.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
+    "@vercel/analytics": "^2.0.1",
+    "chess.js": "^1.4.0",
+    "chessground": "^9.2.1",
+    "chessops": "^0.14.2",
+    "lichess-pgn-viewer": "^2.1.1",
+    "lucide": "^1.47.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "stockfish": "^19.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.6.3",
+    "vitest": "^3.2.7"
+  },
+  "license": "GPL-3.0-or-later"
+}

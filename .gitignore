@@ -1,0 +1,11 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+
+# Copied from node_modules by scripts/copy-engine.mjs and scripts/copy-vision.mjs
+public/engine/
+public/vision/

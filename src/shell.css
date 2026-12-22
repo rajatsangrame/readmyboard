@@ -1,0 +1,467 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   App shell: the left navigation, the phone top bar and drawer, the command
+   palette and the keyboard-shortcuts sheet. Built by src/main.ts,
+   src/ui/palette.ts and src/ui/shortcuts.ts; tokens from src/foundations.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--nav-w) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* ── Left navigation: one shape on every page ───────────────────────────── */
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-3) 10px;
+  /* A step above the page's UI text: the nav is read at a glance. */
+  font-size: var(--fs-md);
+  background: var(--bg-nav);
+  border-right: 1px solid var(--line);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.sh-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-1) var(--sp-2) var(--sp-3);
+}
+.sh-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  text-decoration: none;
+}
+/* A 2×2 of the board's own squares. */
+/* The logo mark (BRAND_MARK_SVG in src/brand.ts) */
+.sh-mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.sh-mark-box {
+  display: flex;
+}
+.sidebar .sh-close {
+  display: none;
+}
+
+.sh-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: calc(var(--h-control) + 2px);
+  margin-bottom: var(--sp-3);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sh-search span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sh-search:hover {
+  background: var(--hover);
+  color: var(--text-2);
+}
+
+.sh-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sh-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: calc(var(--h-row) + 4px);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.sh-item .lucide,
+.sh-search .lucide {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+}
+.sh-item__t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sh-item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.sh-item[aria-current="page"] {
+  background: var(--active);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.sh-spacer {
+  flex: 1;
+  min-height: var(--sp-6);
+}
+.sh-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.sh-icon:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.sh-icon .lucide {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Collapsed sidebar (desktop): a rail of icons ─────────────────────── */
+@media (min-width: 821px) {
+  .shell.shell--navhidden {
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  }
+  .shell--navhidden .sidebar {
+    align-items: center;
+    padding: var(--sp-3) 0;
+  }
+  /* Labels and hints drop out; tooltips name the icons. */
+  .shell--navhidden :is(.sh-brand__t, .sh-item__t, .sh-search span, .sidebar kbd) {
+    display: none;
+  }
+  .shell--navhidden .sh-brand-row {
+    flex-direction: column;
+    gap: var(--sp-2);
+    padding: var(--sp-1) 0 var(--sp-3);
+  }
+  .shell--navhidden :is(.sh-item, .sh-search) {
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    padding: 0;
+  }
+  .shell--navhidden .sh-search {
+    margin-bottom: var(--sp-2);
+  }
+  .shell--navhidden .sh-group {
+    align-items: center;
+  }
+}
+
+/* ── Phone: thin top bar, nav as a drawer ──────────────────────────────── */
+.topbar,
+.scrim {
+  display: none;
+}
+.body--locked {
+  overflow: hidden;
+}
+
+@media (max-width: 820px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    min-height: 100dvh;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-1);
+    height: var(--topbar-h);
+    padding: 0 var(--sp-1);
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .sh-top__title {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-md);
+    font-weight: var(--fw-semibold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .scrim:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--scrim);
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(86vw, 300px);
+    height: 100dvh;
+    transform: translateX(-100%);
+    transition: transform 0.22s var(--ease);
+    box-shadow: var(--shadow-pop);
+  }
+  .shell--drawer .sidebar {
+    transform: none;
+  }
+  .shell--noanim .sidebar {
+    transition: none;
+  }
+  .sidebar .sh-close {
+    display: grid;
+    margin: -8px -6px -8px 0;
+  }
+  /* The drawer has its own close button; hiding the column is a desktop thing. */
+  .sidebar .sh-collapse {
+    display: none !important;
+  }
+  .sh-item,
+  .sh-search {
+    height: var(--h-touch);
+  }
+  /* No keyboard on a phone: hide the shortcut hints. */
+  .sidebar kbd {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}
+
+/* ── Command palette ───────────────────────────────────────────────────── */
+.pal,
+.keys {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+.pal {
+  margin: 12vh auto auto;
+  width: min(560px, calc(100vw - 24px));
+}
+.pal::backdrop,
+.keys::backdrop {
+  background: var(--scrim);
+}
+.pal__box,
+.keys__box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+}
+.pal__search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+}
+.pal__search .lucide {
+  width: 16px;
+  height: 16px;
+}
+.pal__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+.pal__input::placeholder {
+  color: var(--text-3);
+}
+.pal__list {
+  max-height: min(400px, 56vh);
+  overflow-y: auto;
+  padding: 6px;
+}
+.pal__group {
+  padding: 10px 10px 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.pal__group:first-child {
+  padding-top: 4px;
+}
+.pal__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.pal__item[aria-selected="true"] {
+  background: var(--active);
+}
+.pal__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pal__meta {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.pal__keys {
+  display: flex;
+  gap: 3px;
+}
+.pal__empty {
+  margin: 0;
+  padding: var(--sp-4) 10px;
+  color: var(--text-3);
+}
+.pal__foot {
+  display: flex;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 14px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.pal__foot kbd {
+  margin-right: 2px;
+}
+@media (max-width: 820px) {
+  .pal {
+    margin-top: 8px;
+  }
+  .pal__foot {
+    display: none;
+  }
+  .pal__item {
+    height: var(--h-touch);
+  }
+}
+
+/* ── Keyboard-shortcuts sheet ──────────────────────────────────────────── */
+.keys {
+  margin: 10vh auto auto;
+  width: min(640px, calc(100vw - 24px));
+}
+.keys__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.keys__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+.keys__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--sp-4) var(--sp-6);
+  padding: var(--sp-4);
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.keys__sec h3 {
+  margin: 0 0 var(--sp-1);
+  font-weight: var(--fw-regular);
+}
+.keys__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 30px;
+  color: var(--text-2);
+}
+.keys__k {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.keys__then {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+/* ── Play on a phone: a note instead of the board ─────────────────────── */
+.pl-phone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  max-width: 420px;
+  padding: var(--sp-10) var(--sp-4);
+  color: var(--text-2);
+  line-height: var(--lh-prose);
+}
+.pl-phone p {
+  margin: 0;
+}
+.pl-phone__icon .lucide {
+  width: 28px;
+  height: 28px;
+  color: var(--text-3);
+}
+.pl-phone__t {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  color: var(--text);
+}

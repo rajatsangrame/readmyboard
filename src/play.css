@@ -1,0 +1,1092 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Play screen (src/play/view.ts): header with connection and speech; the
+   lobby as a page; a live game on the shared board page. Clocks stay big:
+   they're read from across the room while you play on a real board.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+.pl .tp-head {
+  gap: var(--sp-3);
+}
+.pl .tp-topics {
+  margin-left: auto;
+}
+.pl-head__meta {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.pl-head__meta a {
+  color: var(--text-2);
+}
+.pl-conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.pl-conn a {
+  color: var(--text-2);
+  text-decoration: none;
+}
+.pl-conn .pl-dot {
+  width: 7px;
+  height: 7px;
+}
+#pl-speech {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+#pl-tts-toggle[aria-pressed="false"] {
+  color: var(--text-3);
+}
+.pl-warn {
+  font-size: var(--fs-sm);
+  color: var(--warn);
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .pl .tp-topics .ui-btn span,
+  .pl-conn span:last-child,
+  .pl-warn {
+    display: none;
+  }
+}
+
+/* ── Lobby page ───────────────────────────────────────────────────────── */
+.pl-lobby-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: 760px;
+}
+/* The camera test puts the board and the camera picture side by side: it needs the room. */
+.pl-lobby-page:has(> .pl-cam:not([hidden])) {
+  max-width: 1340px;
+}
+.pl-lobby-page:has(> .pl-ng:not([hidden])) {
+  max-width: 1180px;
+}
+.pl-pane[hidden] {
+  display: none;
+}
+
+/* ── New game: board left, choices right, recent games below ─────────── */
+.pl-ng {
+  gap: var(--sp-10);
+}
+.pl-ng__main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  align-items: flex-start;
+  justify-content: center;
+}
+.pl-ng__boardcol {
+  flex: 999 1 420px;
+  max-width: min(640px, calc(100dvh - 240px));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.pl-ng .pl-ng__board {
+  width: 100%;
+  container-type: size;
+}
+.pl-ng__cg {
+  width: 100%;
+  height: 100%;
+}
+.pl-ng__random {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: rgba(20, 18, 16, 0.82);
+  color: #ebe9e6;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+.pl-ng__random[hidden] {
+  display: none;
+}
+.pl-ng__player {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.pl-ng__avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: var(--fw-semibold);
+}
+.pl-ng__avatar--me {
+  border-color: var(--inv);
+  background: var(--inv);
+  color: var(--on-inv);
+}
+.pl-ng__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.pl-ng__who b {
+  font-size: var(--fs-lg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-ng__who span {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.pl-ng__clock {
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 22px;
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.pl-ng__clock--me {
+  background: var(--inv);
+  color: var(--on-inv);
+}
+
+.pl-ng__panel {
+  flex: 1 1 340px;
+  max-width: 440px;
+  min-width: 0;
+  box-sizing: border-box;
+  --pad: var(--sp-6);
+  padding: var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+/* The New game tab already names the panel: the title is for screen readers only. */
+.pl-ng__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pl-ng__panel .pl-hint {
+  margin: 0;
+}
+.pl-ng__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.pl-ng__label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+.pl-ng__aside {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  color: var(--text-3);
+}
+/* Each group is one soft track with its choices inside, unboxed: only the
+   chosen one is filled. */
+.pl-ng__kinds,
+.pl-ng__levels,
+.pl-ng__times,
+.pl-ng__colors {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.pl-ng__times,
+.pl-ng__colors {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pl-ng__levels {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+/* Who you play is the panel's top-level choice (it changes the rest), so it
+   is drawn as tabs along the panel's top edge, not as one more track.
+   Each tab as wide as its label: equal thirds squeeze "Find opponent". */
+.pl-ng__panel > .pl-ng__kinds {
+  display: flex;
+  gap: var(--sp-1);
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  padding: var(--sp-1) var(--pad) 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+}
+.pl-ng__kinds .pl-ng__opt {
+  flex: 1 1 auto;
+  min-height: 52px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  white-space: nowrap;
+}
+.pl-ng__kinds .pl-ng__opt:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+}
+.pl-ng__kinds .pl-ng__opt[aria-pressed="true"],
+.pl-ng__kinds .pl-ng__opt[aria-pressed="true"]:hover {
+  border-bottom-color: var(--text);
+  background: none;
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.pl-ng__opt {
+  min-height: 40px;
+  min-width: 0;
+  padding: var(--sp-1) var(--sp-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.pl-ng__levels .pl-ng__opt,
+.pl-ng__times .pl-ng__opt,
+.pl-ng__colors .pl-ng__opt {
+  color: var(--text);
+}
+.pl-ng__kinds .lucide {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.pl-ng__opt:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.pl-ng__opt[aria-pressed="true"],
+.pl-ng__opt[aria-pressed="true"]:hover {
+  background: var(--sel);
+  box-shadow: var(--sel-shadow), inset 0 0 0 1px var(--sel-line);
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.pl-ng__opt:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.pl-ng__opt:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pl-ng__time {
+  min-height: 48px;
+  flex-direction: column;
+  gap: 0;
+}
+.pl-ng__time b {
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+.pl-ng__time span {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.pl-ng__time[aria-pressed="true"] span {
+  color: var(--text-2);
+}
+.pl-ng__swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-3);
+}
+.pl-ng__swatch--white {
+  background: #fff;
+}
+.pl-ng__swatch--black {
+  background: #1a1a1a;
+}
+.pl-ng__swatch--random {
+  background: linear-gradient(90deg, #fff 50%, #1a1a1a 50%);
+}
+
+.pl-ng__ready {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.pl-ng__checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.pl-ng__checks li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.pl-ng__mark {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+.pl-ng__mark .lucide {
+  width: 14px;
+  height: 14px;
+}
+.pl-ng__mark--ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.pl-ng__mark--warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.pl-ng__check {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.pl-ng__check b {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+.pl-ng__check span {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.pl-ng__checks .ui-btn {
+  flex: none;
+}
+/* A short window: the Start button stays at the bottom of the screen
+   until the panel's end scrolls into view. */
+.pl-ng__go-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-inline: calc(-1 * var(--pad));
+  padding: var(--sp-3) var(--pad);
+  background: var(--surface);
+}
+.pl-ng__go-bar > p {
+  margin: 0;
+}
+.pl-ng__go {
+  width: 100%;
+  height: 52px;
+  justify-content: center;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+}
+
+.pl-ng__recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.pl-ng__recent:empty {
+  display: none;
+}
+.pl-ng__recent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.pl-ng__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.pl-ng__chip {
+  display: inline-flex;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: var(--fs-md);
+}
+.pl-ng__chip span {
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
+}
+.pl-ng__chip b {
+  font-variant-numeric: tabular-nums;
+}
+.pl-ng__games {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow-x: auto;
+}
+.pl-ng__game {
+  display: grid;
+  grid-template-columns: 64px minmax(180px, 1fr) 130px 90px 110px auto;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 680px;
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.pl-ng__game + .pl-ng__game {
+  border-top: 1px solid var(--line);
+}
+.pl-ng__res {
+  justify-self: start;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.pl-ng__res--won {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.pl-ng__res--lost {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.pl-ng__opp {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+}
+.pl-ng__opp:hover {
+  text-decoration: underline;
+}
+.pl-ng__opp span,
+.pl-ng__when {
+  color: var(--text-3);
+  font-weight: var(--fw-regular);
+}
+
+/* Phones: choices first, then the board. */
+@media (max-width: 820px) {
+  .pl-ng__boardcol {
+    order: 1;
+    max-width: none;
+  }
+  .pl-ng__panel {
+    max-width: none;
+    --pad: var(--sp-4);
+  }
+}
+@media (max-width: 420px) {
+  .pl-ng__kinds .lucide {
+    display: none;
+  }
+}
+.pl-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.pl-h,
+.pl-pane h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.pl-pane h2 .lucide {
+  display: none;
+}
+/* The camera test and speech settings were cards; on the page they sit flat. */
+.pl-pane.pl-card,
+.pl-lobby-page .pl-card {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.pl-kinds .ui-step .lucide {
+  width: 14px;
+  height: 14px;
+}
+.pl-setup__actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+#pl-notices:empty {
+  display: none;
+}
+.pl-lobby-page #pl-notices,
+.pl > #pl-body > #pl-notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.pl > #pl-body > #pl-notices:not(:empty) {
+  padding: var(--sp-3) var(--page-pad) 0;
+}
+
+/* ── Live game: the panel reads like the table ────────────────────────── */
+.pl-bp .bp__head {
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.pl-bp .pl-clock {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.pl-bp .pl-clock--me {
+  flex: none;
+  border-top: 1px solid var(--line);
+}
+.pl-bp .pl-clock__who {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+/* Name on top; rating and "you" on the line under it. */
+.pl-clock__id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.pl-clock__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pl-clock__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+}
+/* At the foot of the camera column, below the camera's buttons. */
+.pl-camcol .pl-more {
+  margin-top: var(--sp-3);
+}
+.pl-bp .pl-clock__time {
+  font-family: var(--sans);
+  font-size: clamp(28px, 4.2cqh, 44px);
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
+}
+.pl-bp .pl-clock--active {
+  background: var(--active);
+  box-shadow: none;
+}
+.pl-bp .pl-clock--active .pl-clock__time {
+  color: var(--text);
+}
+.pl-bp .pl-clock--low .pl-clock__time {
+  color: var(--danger);
+}
+.pl-bp .pl-you {
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-weight: var(--fw-medium);
+}
+.pl-bp .pl-title {
+  color: var(--text-2);
+}
+
+.pl-bp .pl-banner {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--fs-lg);
+  color: var(--text-2);
+}
+.pl-bp .pl-banner--mine {
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-xl);
+}
+.pl-bp .pl-banner--offer,
+.pl-bp .pl-banner--over {
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: none;
+  color: var(--text);
+}
+/* The moves fill the panel between the clocks (the camera has its own
+   column) and scroll inside themselves, the latest in view. */
+.pl-bp .pl-moves {
+  --pl-row: calc(var(--fs-md) * 1.45);
+  line-height: 1.45;
+  flex: 1 1 0;
+  min-height: calc(3 * var(--pl-row) + 2 * 2px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-size: var(--fs-md);
+}
+/* Rows like chess.com's: a narrow number, then White's and Black's moves;
+   the last move on a highlight, the only mark in the list. */
+.pl-bp .pl-moves {
+  display: block;
+  margin: 0 calc(-1 * var(--sp-4));
+}
+/* Before the first move: "No moves yet" in the middle of the empty list. */
+.pl-bp .pl-moves:has(> .pl-mv-empty) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pl-mvrow {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 1px var(--sp-4);
+}
+:is(.pl-bp, .pl-cam__list) .pl-mv-n {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+:is(.pl-bp, .pl-cam__list) .pl-mv {
+  justify-self: start;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-weight: var(--fw-regular);
+}
+:is(.pl-bp, .pl-cam__list) .pl-mv--last {
+  background: var(--active);
+  font-weight: var(--fw-regular);
+}
+/* In a game, a move can be clicked to see the position after it. */
+.pl-bp .pl-mv[data-ply] {
+  cursor: pointer;
+}
+.pl-bp .pl-mv[data-ply]:not(.pl-mv--last):hover {
+  background: var(--hover);
+}
+/* Under the moves: step back and forward; "Back to the game" while looking back. */
+.pl-bp .pl-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+.pl-bp .pl-nav__back {
+  margin-left: auto;
+}
+/* At the row's end: White's time above Black's, each after a bar as wide as
+   the time (against the longest so far), light for White, dark for Black. */
+.pl-mvts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 4.2em;
+  font-size: 0.7em;
+  line-height: 1.25;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.pl-mvt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 1.25em;
+  white-space: nowrap;
+}
+.pl-mvt:empty::before {
+  display: none;
+}
+.pl-mvt::before {
+  content: "";
+  flex: none;
+  width: calc(3px + var(--f) * 0.7em);
+  height: 0.9em;
+  border-radius: 2px;
+}
+.pl-mvt--w::before {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.pl-mvt--b::before {
+  background: var(--text-3);
+}
+.pl-bp .pl-cam--live {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* ── The camera column: board | game | camera ─────────────────────────── */
+/* As tall as the board, its own scroll if a message runs long. The game
+   panel narrows to make room: clocks and moves need less than a lesson. */
+.pl-bp--cam {
+  --camcol-w: 310px;
+  --panel-w: 310px;
+  /* The board's size leaves room for this column too (see .bp in foundations). */
+  --bp-bar: calc(var(--camcol-w) + var(--board-gap));
+}
+.pl-camcol {
+  flex: none;
+  width: var(--camcol-w);
+  height: var(--bp-size);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+/* Board hidden: the panel is wide and fills the height; so does this. */
+.pl-bp--noboard .pl-camcol {
+  height: 100%;
+}
+@media (max-width: 820px) {
+  /* Phones: one column, the camera under the game panel. */
+  .pl-bp--cam {
+    --bp-bar: 0px;
+  }
+  .pl-camcol {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    border-radius: 0;
+    border-width: 1px 0 0;
+  }
+}
+.pl-bp .pl-more {
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-2);
+}
+.pl-bp .pl-more summary {
+  color: var(--text-2);
+}
+.pl-bp .bp__foot:has(.pl-actions:empty) {
+  display: none;
+}
+.pl .pl-danger:hover {
+  color: var(--danger);
+}
+
+/* Board hidden: the panel alone, wider, with room-sized clocks. */
+.pl-bp--noboard .bp__panel {
+  width: min(720px, 100%);
+  height: 100%;
+}
+.pl-bp--noboard .pl-clock__time {
+  font-size: clamp(48px, 9cqh, 88px);
+}
+.pl-bp--noboard .pl-clock__who {
+  font-size: var(--fs-xl);
+}
+.pl-bp--noboard .pl-banner--mine {
+  font-size: 30px;
+}
+.pl-bp--noboard .pl-moves {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  font-size: var(--fs-xl);
+}
+.pl-bp--noboard .pl-mvrow {
+  grid-template-columns: 48px 1fr 1fr auto;
+}
+@media (max-width: 820px) {
+  .pl-bp .pl-clock__time {
+    font-size: 32px;
+  }
+}
+
+/* ── Speech settings: quiet sliders ───────────────────────────────────── */
+/* Flat in the page and the panel: no divider or gap left from the old card. */
+.pl-more__speech {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  gap: var(--sp-3);
+}
+/* In the game panel the disclosure is already called "Speech settings". */
+.pl-more .pl-more__speech h2 {
+  display: none;
+}
+.pl-more[open] summary {
+  margin-bottom: var(--sp-3);
+}
+.pl-speech__grid {
+  grid-template-columns: auto minmax(0, 360px);
+  gap: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-base);
+  color: var(--text-2);
+}
+.pl-speech__range output {
+  min-width: 3em;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+/* A 4px track, filled to the knob in grey; a 14px knob, no glow. */
+.pl-speech__range input[type="range"] {
+  --fill: 50%;
+  flex: 0 1 280px;
+  min-width: 0;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pl-speech__range input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--text-3) var(--fill), var(--line-2) var(--fill));
+}
+.pl-speech__range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+}
+.pl-speech__range input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+.pl-speech__range input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text-3);
+}
+.pl-speech__range input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+}
+.pl-speech__range input[type="range"]:focus-visible {
+  outline: none;
+}
+.pl-speech__range input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+.pl-speech__range input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+/* ── Camera panel: status, then only what applies now ────────────────── */
+.pl-cam__now {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.pl-cam__now .pl-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-1px);
+}
+.pl-cam__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+/* Every camera setting in view, as a row of quiet buttons; a toggle that's
+   on looks pressed. */
+.pl-cam__tools {
+  /* Two even columns, so the buttons line up row under row. */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+.pl-tool {
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0 var(--sp-2);
+}
+.pl-tool[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--text);
+}
+
+/* Instant | 1.5 s: when your moves are sent, one click away beside the
+   camera button while the camera is on. Pressed is the one in use. */
+.pl-sendmode[hidden] {
+  display: none;
+}
+.pl-sendmode {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: auto;
+}
+.pl-sendmode .ui-label {
+  margin-right: 2px;
+  white-space: nowrap;
+}
+.pl-sendmode .ui-step {
+  white-space: nowrap;
+}
+.pl-sendmode .ui-step .lucide {
+  width: 14px;
+  height: 14px;
+}
+.pl-sendmode .ui-step[aria-pressed="true"] {
+  background: var(--sel);
+  border-color: var(--sel-line);
+  box-shadow: var(--sel-shadow);
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+
+/* Hear a move: type one, hear it as a game says it. */
+.pl-hear {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-base);
+  color: var(--text-2);
+}
+.pl-hear__row {
+  display: flex;
+  gap: var(--sp-2);
+  max-width: 420px;
+}
+.pl-hear__row .pl-input {
+  flex: 1;
+  min-width: 0;
+}
+.pl-hear .pl-hint:empty {
+  display: none;
+}
+
+/* ── Camera test: board | camera picture with its messages and buttons ── */
+.pl-cam__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pl-cam__side .pl-cam__panel {
+  margin-top: var(--sp-3);
+}
+/* The picture hidden: the column keeps its width for the messages. */
+.pl-cam__view--solo {
+  grid-template-columns: minmax(0, 820px) minmax(260px, 480px);
+}
+/* Never wider than two buttons need, wherever the row sits. */
+.pl-cam__tools {
+  max-width: 420px;
+}
+
+/* Material beside a player's rating: the extra pieces, then +points. */
+.pl-material {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  letter-spacing: -0.06em;
+}
+.pl-material b {
+  margin-left: 4px;
+  letter-spacing: normal;
+  font-weight: var(--fw-regular);
+  color: var(--text-2);
+}
+/* After the game: the rating change under the result. */
+.pl-banner__rating {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.pl-banner__rating:empty {
+  display: none;
+}
+/* After the game: the buttons at the normal size, wrapping rather than
+   spilling out of the panel. */
+.pl-bp .pl-banner__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-md);
+}
+.pl-bp .pl-banner__btns a.ui-btn {
+  text-decoration: none;
+}

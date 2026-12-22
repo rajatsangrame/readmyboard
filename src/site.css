@@ -1,0 +1,892 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Site pages: the landing page ("/") and Terms and privacy
+   (/terms). Built by app/_site/*.tsx and app/terms/page.tsx; tokens from
+   src/foundations.css, so both themes work. Larger type than the app: these
+   are pages to read, not tools.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.site {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.site a {
+  color: var(--text-2);
+  text-decoration: none;
+}
+.site a:hover {
+  color: var(--text);
+}
+
+.lp-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 32px;
+  box-sizing: border-box;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-2);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.site .lp-btn {
+  color: var(--text);
+}
+.lp-btn:hover {
+  background: var(--hover);
+}
+.site .lp-btn--p {
+  background: var(--inv);
+  border-color: var(--inv);
+  color: var(--on-inv);
+}
+.site .lp-btn--p:hover {
+  background: color-mix(in srgb, var(--inv) 86%, var(--bg));
+  color: var(--on-inv);
+}
+/* Buy Me a Coffee's own button image. */
+.lp-bmc {
+  display: inline-block;
+  line-height: 0;
+  border-radius: 10px;
+}
+.lp-bmc img {
+  display: block;
+  width: 171px;
+  height: 48px;
+}
+.lp-bmc:hover img {
+  filter: brightness(0.96);
+}
+/* Discord's own blue, beside the coffee button at the same height. */
+.site .lp-discord {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  background: #5865f2;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.site .lp-discord:hover {
+  background: #4752c4;
+  color: #fff;
+}
+.lp-discord__logo {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+.lp-btn[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.lp-i {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* ── Header and footer ──────────────────────────────────────────────────── */
+.lp-header {
+  border-bottom: 1px solid var(--line);
+}
+.lp-header__in {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 64px;
+}
+.site .lp-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.lp-navl {
+  display: flex;
+  gap: 24px;
+  flex: 1;
+}
+.lp-header__cta {
+  margin-left: auto;
+}
+.lp-footer {
+  border-top: 1px solid var(--line);
+}
+.lp-footer__in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+  padding-top: 32px;
+  padding-bottom: 48px;
+  font-size: 14px;
+}
+.lp-muted {
+  color: var(--text-3);
+}
+.lp-footer .lp-footer__in {
+  padding-bottom: 16px;
+}
+/* Thanks to the projects the app stands on; all of them on /terms#credits. */
+.lp-credits {
+  padding-bottom: 48px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.site .lp-credits a {
+  color: var(--text-3);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+}
+.site .lp-credits a:hover {
+  color: var(--text);
+}
+.lp-grow {
+  flex: 1;
+}
+
+/* ── Type ───────────────────────────────────────────────────────────────── */
+.lp-lbl {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.lp-lbl--lead {
+  margin-bottom: 16px;
+}
+.lp-h1 {
+  margin: 0;
+  font-size: 48px;
+  line-height: 1.1;
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.02em;
+}
+.lp-lede {
+  margin: 20px 0 32px;
+  max-width: 520px;
+  font-size: 18px;
+  color: var(--text-2);
+}
+.lp-name {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.lp-h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: var(--lh-tight);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em;
+}
+.lp-h2--gap {
+  margin-bottom: 40px;
+}
+.lp-h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: var(--fw-semibold);
+}
+.lp-p2 {
+  margin: 0 0 16px;
+  color: var(--text-2);
+}
+.lp-steps .lp-p2 {
+  margin: 0;
+}
+.lp-big {
+  margin: 0 0 16px;
+  font-size: 17px;
+}
+.lp-sub {
+  margin: 8px 0 0;
+  color: var(--text-3);
+}
+/* Camera tips: one quiet row under the steps. */
+.lp-tips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin-top: 48px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  font-size: 14px;
+  color: var(--text-2);
+}
+.lp-tip {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.lp-tip .lp-i {
+  margin-top: 1px;
+  color: var(--text-3);
+}
+/* "Play the computer first": one line and a button under the tips. */
+.lp-first {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 32px;
+}
+.lp-first p {
+  flex: 1;
+  margin: 0;
+  max-width: 720px;
+  color: var(--text-2);
+}
+.lp-first b {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.lp-first .lp-btn {
+  flex: none;
+}
+.lp-note {
+  margin: 40px 0 0;
+  color: var(--text-3);
+}
+
+.lp-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lp-actions--top {
+  margin-top: 24px;
+}
+.lp-actions--center {
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+/* ── Sections ───────────────────────────────────────────────────────────── */
+.lp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
+  gap: 64px;
+  align-items: center;
+  padding-top: 96px;
+  padding-bottom: 96px;
+}
+.lp-band {
+  border-top: 1px solid var(--line);
+  padding: 80px 0;
+}
+.lp-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+.lp-feat {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 24px;
+}
+.lp-prose {
+  max-width: 640px;
+}
+.lp-rows {
+  border-top: 1px solid var(--line);
+}
+.lp-row {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lp-row strong {
+  flex: 0 0 200px;
+  font-weight: var(--fw-semibold);
+}
+.lp-row span {
+  color: var(--text-2);
+}
+
+/* The study under the feature list, drawn like the Study page. */
+.lp-shot {
+  margin: 32px 0 0;
+}
+.lp-st {
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.lp-si {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lp-st__top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.lp-st__tab,
+.lp-st__act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--r-md);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.lp-st__tab.is-on {
+  background: var(--active, var(--hover));
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.lp-st__act {
+  color: var(--text-2);
+}
+.lp-st__grow {
+  flex: 1;
+}
+.lp-st__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+  gap: 14px;
+  padding: 14px;
+  align-items: start;
+}
+.lp-st__board {
+  position: relative;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.lp-st__arrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.lp-st__panel {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+.lp-st__head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.lp-st__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.lp-st__title .lp-si {
+  color: var(--text-3);
+}
+.lp-st__sub {
+  margin: 2px 0 10px;
+  color: var(--text-3);
+}
+.lp-st__seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--r-md);
+  background: var(--hover);
+}
+.lp-st__seg span {
+  padding: 3px 10px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+}
+.lp-st__seg .is-on {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+/* The Chapters tab: folders with their counts, one open, the chapter on
+   the board picked; as the Study page draws its tree. */
+.lp-st__tree {
+  flex: 1;
+  padding: 8px 8px 10px;
+}
+.lp-st__count {
+  display: flex;
+  align-items: center;
+  margin: 0 0 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.lp-st__collapse {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+.lp-st__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: var(--r-md);
+  color: var(--text-2);
+}
+.lp-st__row > .lp-si {
+  color: var(--text-3);
+}
+.lp-st__folder {
+  display: inline-flex;
+  color: #a37a2c;
+}
+.lp-st__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lp-st__n {
+  font-size: 12px;
+  color: var(--text-3);
+}
+/* A folder's chapters: indented under it, with a guide line. */
+.lp-st__kids {
+  margin-left: 13px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+}
+.lp-st__row--ch.is-on {
+  background: var(--active, var(--hover));
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.lp-st__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+}
+.lp-st__nav {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--text-2);
+}
+.lp-st__locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+/* Narrow screens: the panel under the board, and only the open tab and its name. */
+@media (max-width: 760px) {
+  .lp-st__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-st__act,
+  .lp-st__tab:not(.is-on) {
+    display: none;
+  }
+}
+
+/* ── The hero: a live game as the Play screen shows it ───────────────────── */
+/* Board on the left; on the right the game panel: their clock, the moves and
+   the camera picture, your clock, the game's buttons. */
+.lp-live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 228px);
+  gap: 14px;
+  align-items: start;
+}
+.lp-live__board {
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.lp-live__panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  font-size: 12.5px;
+  overflow: hidden;
+}
+.lp-live__player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  color: var(--text);
+}
+.lp-live__player b {
+  font-weight: var(--fw-semibold);
+}
+.lp-live__side {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--text-3);
+  border-radius: 50%;
+  background: #fff;
+}
+.lp-live__side--b {
+  border-color: #222;
+  background: #222;
+}
+.lp-live__rating {
+  color: var(--text-3);
+}
+.lp-live__clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: var(--fw-semibold);
+  color: var(--text-3);
+}
+/* Your clock is running: it's your move. */
+.lp-live__player--me {
+  background: var(--hover, rgba(0, 0, 0, 0.05));
+}
+.lp-live__player--me .lp-live__clock {
+  color: var(--text);
+}
+.lp-live__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+.lp-live__turn {
+  margin: 0;
+  font-size: 16px;
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.lp-live__moves {
+  display: grid;
+  grid-template-columns: 22px 1fr 1fr;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+}
+.lp-live__no {
+  color: var(--text-3);
+}
+/* As the app marks it: on a highlight, regular weight. */
+.lp-live__moves .is-last {
+  justify-self: start;
+  padding: 0 6px;
+  margin-left: -6px;
+  border-radius: var(--r-sm);
+  background: var(--active, var(--hover));
+  color: var(--text);
+}
+.lp-live__cam {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+}
+.lp-live__cam img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lp-live__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-2);
+}
+.lp-live__actions {
+  display: flex;
+  gap: 16px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+/* Narrow screens: the panel under the board. */
+@media (max-width: 520px) {
+  .lp-live {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── The hero's board and the lines under it ───────────────────── */
+.lp-fig {
+  margin: 0;
+}
+.lp-board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  /* Empty squares have no height of their own: the rows share the board's. */
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+/* lpv.css gives every .cg-wrap `height: 0; padding-bottom: 100%`, which
+   leaves the grid of squares no height; aspect-ratio sizes this one. */
+.lp-board.cg-wrap {
+  height: auto;
+  padding-bottom: 0;
+}
+.lp-board piece {
+  will-change: auto;
+}
+.lp-sq--l {
+  background: var(--sq-light);
+}
+.lp-sq--d {
+  background: var(--sq-dark);
+}
+.lp-sq--l.lp-sq--last {
+  background: var(--sq-move-light);
+}
+.lp-sq--d.lp-sq--last {
+  background: var(--sq-move-dark);
+}
+.lp-seen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  font-size: 14px;
+  color: var(--text-2);
+}
+.lp-seen__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* The spoken line: the icon stands where the dot does. */
+.lp-seen__row .lp-i {
+  width: 16px;
+  height: 16px;
+  margin: 0 -4px;
+  color: var(--text-3);
+}
+.lp-seen b {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.lp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+
+/* ── "How it works" pictures, one above each step ───────────────────────── */
+.lp-ill {
+  position: relative;
+  aspect-ratio: 1;
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  overflow: hidden;
+}
+/* Each step is a photo of the real board; the photos carry their own bars. */
+.lp-ill__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── Terms and privacy ──────────────────────────────────────────────────── */
+.lg {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 64px 32px 96px;
+  box-sizing: border-box;
+  line-height: 1.65;
+}
+.lg-h1 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.2;
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em;
+}
+.lg h2 {
+  margin: 48px 0 12px;
+  font-size: 20px;
+  font-weight: var(--fw-semibold);
+  scroll-margin-top: 24px;
+}
+/* Privacy: several short sections, so smaller steps between them. */
+.lg--compact h2 {
+  margin: 32px 0 8px;
+  font-size: 17px;
+}
+.lg h3 {
+  margin: 28px 0 8px;
+  font-size: 16px;
+  font-weight: var(--fw-semibold);
+}
+.lg p,
+.lg li {
+  color: var(--text-2);
+}
+.lg p {
+  margin: 0 0 12px;
+}
+.lg .lg-lead {
+  margin-top: 16px;
+}
+.lg ul {
+  margin: 0 0 12px;
+  padding-left: 1.2em;
+}
+.lg li {
+  margin-bottom: 6px;
+}
+.lg b {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.site .lg a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Page not found ─────────────────────────────────────────────────────── */
+.site:has(.nf) {
+  display: flex;
+  flex-direction: column;
+}
+.nf {
+  flex: 1;
+  width: 100%;
+  padding-top: 96px;
+  padding-bottom: 96px;
+}
+.nf-text {
+  margin: 16px 0 32px;
+  max-width: 520px;
+  color: var(--text-2);
+}
+
+/* ── Tablets: the four tips in two rows ─────────────────────────────────── */
+/* The live game needs its width: below this the hero stacks, text first. */
+@media (max-width: 1100px) {
+  .lp-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .lp-hero .lp-fig {
+    max-width: 600px;
+  }
+}
+@media (max-width: 980px) {
+  .lp-tips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Phones ─────────────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .lp-wrap {
+    padding: 0 20px;
+  }
+  .lp-hero,
+  .lp-steps,
+  .lp-feat {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .lp-hero {
+    padding-top: 56px;
+    padding-bottom: 64px;
+  }
+  .lp-band {
+    padding: 56px 0;
+  }
+  .lp-navl {
+    display: none;
+  }
+  .lp-first {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .lp-tips {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-h1 {
+    font-size: 34px;
+  }
+  .lp-row {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .lp-row strong {
+    flex: none;
+  }
+  .lg {
+    padding: 40px 20px 64px;
+  }
+}
