@@ -72,10 +72,18 @@ const STEPS: [string, string][] = [
  */
 const firstPaintScript = `(function(){try{var h=location.hash;if(h.indexOf("#/")===0){location.replace(h.slice(1)+location.search);return}var r=document.referrer;if(r&&new URL(r).origin===location.origin)return;if(localStorage.getItem("play.lichessTokenKind")==="oauth"&&localStorage.getItem("play.lichessToken"))location.replace("/library")}catch(e){}})()`;
 
+/**
+ * The logo scrolls back to the top without leaving "#top" in the address, and
+ * an address that already ends in "#top" (a bookmark, the browser's own
+ * suggestion) is shown without it.
+ */
+const topScript = `(function(){if(location.hash==="#top")history.replaceState(null,"",location.pathname+location.search);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href="#top"]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();window.scrollTo({top:0,behavior:"smooth"});if(location.hash)history.replaceState(null,"",location.pathname+location.search)})})()`;
+
 export function Landing() {
   return (
     <div className="site">
       <script dangerouslySetInnerHTML={{ __html: firstPaintScript }} />
+      <script dangerouslySetInnerHTML={{ __html: topScript }} />
       <SiteHeader sections />
 
       <main id="top">

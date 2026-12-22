@@ -264,16 +264,44 @@ export function mountPlayArea(root: HTMLElement): () => void {
       repaint(bodyEl);
       return;
     }
+    // Not logged in: what Play does, the one button to start, and the three
+    // steps with the landing page's photos (small copies in public/images).
+    const steps: [string, string, string][] = [
+      ["corners", "Set the corners once", "Point the camera at your board and click its four corners. Save them for your table and use them again next time."],
+      ["send", "Play your move on the board", "The camera sees the move and sends it to Lichess instantly."],
+      ["reply", "Hear the reply", "Your opponent's move is read out loud. Copy it onto your board, and the camera checks you got it right."],
+    ];
     bodyEl.innerHTML = `
-      <div class="gm-page gm-welcome">
-        <h1 class="gm-welcome__t">Play on Lichess</h1>
-        <p>Play your live Lichess games here while you move the pieces on a real board. The app speaks your opponent's moves, and the camera can read yours.</p>
-        <p>You approve access on lichess.org and come straight back. The app only asks to <b>play your games</b>, <b>start games</b> against the computer or a friend, and read your <b>promotion setting</b> (the <code>board:play</code>, <code>challenge:write</code> and <code>preference:read</code> permissions). Nothing else on your account.</p>
-        ${err ? `<p class="pl-error">${icon("circle-alert")} ${esc(err)}</p>` : ""}
-        <div class="pl-setup__actions">
-          <button class="ui-btn ui-btn--primary" type="button" id="pl-login">Log in with Lichess</button>
-          ${ctl.conn === "error" && tokenProvider.getToken() ? `<button class="ui-btn ui-btn--ghost" type="button" id="pl-retry">${icon("refresh-cw")}<span>Retry</span></button>` : ""}
-        </div>
+      <div class="gm-page pl-start">
+        <header class="pl-start__hero">
+          <p class="pl-start__k">Works with Lichess</p>
+          <h1 class="pl-start__t">Play online chess on your real board</h1>
+          <p class="pl-start__lead">Your phone or webcam watches the board and sends your moves to Lichess. Your opponent's replies are read out loud.</p>
+          ${err ? `<p class="pl-error">${icon("circle-alert")} ${esc(err)}</p>` : ""}
+          <div class="pl-setup__actions pl-start__actions">
+            <button class="ui-btn ui-btn--primary pl-start__go" type="button" id="pl-login"><span>Log in with Lichess</span>${icon("chevron-right")}</button>
+            ${ctl.conn === "error" && tokenProvider.getToken() ? `<button class="ui-btn ui-btn--ghost" type="button" id="pl-retry">${icon("refresh-cw")}<span>Retry</span></button>` : ""}
+          </div>
+          <p class="pl-start__note">No account yet? <a href="${LICHESS}/signup" target="_blank" rel="noopener">Create one on lichess.org</a>, it's free.</p>
+        </header>
+        <ol class="pl-start__steps">
+          ${steps
+            .map(
+              ([img, title, text], i) => `
+            <li class="pl-start__step">
+              <img src="/images/play-step-${img}.jpg" width="480" height="480" loading="lazy" alt="" />
+              <span class="pl-start__n">${i + 1}</span>
+              <b>${esc(title)}</b>
+              <p>${esc(text)}</p>
+            </li>`,
+            )
+            .join("")}
+        </ol>
+        <p class="pl-start__tip">${icon("lightbulb")}<span><b>New to it? Play the computer first.</b> A casual game against Stockfish, from level 1 to 8, is an easy way to get used to the camera, with no rating at stake.</span></p>
+        <details class="pl-start__perm">
+          <summary>${icon("key-round")}<span>What the app can do on your Lichess account</span></summary>
+          <p>You approve access on lichess.org and come straight back. The app can only <b>play your games</b>, <b>start games</b> against the computer or a friend, and read your <b>promotion setting</b> (the <code>board:play</code>, <code>challenge:write</code> and <code>preference:read</code> permissions). It never sees your password, and nothing else on your account.</p>
+        </details>
       </div>`;
     $("#pl-login")!.addEventListener("click", () => void startLogin());
     $("#pl-retry")?.addEventListener("click", () => restart());
