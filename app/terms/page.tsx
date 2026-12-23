@@ -12,7 +12,7 @@ export default function Terms() {
     <div className="site">
       <SiteHeader />
       <main className="lg">
-        <p className="lp-lbl">Last updated December 19, 2026</p>
+        <p className="lp-lbl">Last updated December 23, 2026</p>
         <h1 className="lg-h1">Terms of use</h1>
         <p className="lg-lead">
           {APP_NAME} needs no account. How your data is handled is on the{" "}
@@ -21,8 +21,8 @@ export default function Terms() {
 
         <ul>
           <li>
-            <b>As it is.</b> {APP_NAME} is offered without warranty. We do our best to keep
-            it working and correct, but can&apos;t promise it always will be.
+            <b>Not Lichess.</b> {APP_NAME} is an independent project. It isn&apos;t made, run or endorsed by
+            Lichess; it uses Lichess&apos;s public API.
           </li>
           <li>
             <b>Play fair on Lichess.</b> Use the camera and the app within Lichess&apos;s{" "}
@@ -30,17 +30,42 @@ export default function Terms() {
             your live games.
           </li>
           <li>
+            <b>Your moves are yours.</b> Moves the camera reads are sent to Lichess for you. Check them: you can have
+            each move wait a moment before it&apos;s sent, to cancel a wrong one. We aren&apos;t responsible for a
+            misread move, a lost game or a rating change.
+          </li>
+          <li>
             <b>Your data is yours.</b> Back up anything important: browser storage can be cleared, and we can&apos;t
             restore it.
           </li>
           <li>
-            <b>Book content.</b> Annotated games and exercises from published books belong to their authors and
-            publishers and are included for personal study.
+            <b>Use it fairly.</b> Don&apos;t use the site for anything illegal, or try to break, overload or misuse
+            it.
           </li>
           <li>
-            <b>Changes.</b> We may update these terms; the date at the top shows the latest version.
+            <b>Stream it.</b> You&apos;re welcome to stream, record and share videos of yourself using {APP_NAME}.
+          </li>
+          <li>
+            <b>Support is a gift.</b> Support through Buy Me a Coffee is voluntary, and doesn&apos;t buy features or
+            help.
+          </li>
+          <li>
+            <b>As it is.</b> {APP_NAME} is offered without warranty. We do our best to keep it working and correct,
+            but can&apos;t promise it always will be, and we aren&apos;t liable for any loss from using it, or from
+            not being able to.
+          </li>
+          <li>
+            <b>Changes.</b> Features may change or be removed, and the site may be unavailable at times. We may
+            update these terms too; the date at the top shows the latest version.
           </li>
         </ul>
+
+        <h2 id="free-software">Free software</h2>
+        <p>
+          Because it builds on GPL software, {APP_NAME} is free software too: its{" "}
+          <a href={SOURCE_URL}>source code is on GitHub</a> under GPL-3.0-or-later. The licence covers the code,
+          not the readmyboard name and logo: a modified version should use its own name.
+        </p>
 
         <h2 id="credits">Credits</h2>
         <p>
@@ -78,10 +103,6 @@ export default function Terms() {
             <a href="https://react.dev">React</a> (MIT).
           </li>
         </ul>
-        <p>
-          Because it builds on GPL software, {APP_NAME} is free software too: its{" "}
-          <a href={SOURCE_URL}>source code is on GitHub</a> under GPL-3.0-or-later.
-        </p>
       </main>
       <SiteFooter />
     </div>

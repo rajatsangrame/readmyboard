@@ -262,6 +262,7 @@
 .pl-ng__kinds .pl-ng__opt[aria-pressed="true"]:hover {
   border-bottom-color: var(--text);
   background: none;
+  box-shadow: none;
   color: var(--text);
   font-weight: var(--fw-semibold);
 }
@@ -1237,4 +1238,99 @@
 }
 .pl-bp .pl-banner__btns a.ui-btn {
   text-decoration: none;
+}
+
+/* ── Focus mode (during a game) ──────────────────────────────────────────
+   Only the board, clocks, moves and the camera: no sidebar, header, camera
+   settings or speech settings. Also a clean picture to stream. A small mark
+   names the site; "Exit focus" (or Esc / F) brings everything back. */
+.focus-mode .sidebar,
+.focus-mode .topbar,
+.focus-mode .scrim {
+  display: none;
+}
+.focus-mode .shell,
+.focus-mode .shell.shell--navhidden {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+}
+/* The header gives way to a thin strip: the site's mark on the left, "Exit
+   focus" on the right, clear of the board and the camera. */
+.pl--focus {
+  --focus-strip: 48px;
+  --topbar-h: var(--focus-strip);
+  padding-top: var(--focus-strip);
+}
+.pl--focus .bp {
+  padding-top: 0;
+}
+.pl--focus > .tp-head,
+.pl--focus .pl-camcol .pl-more,
+.pl--focus .pl-cam__tools,
+.pl--focus #plc-controls:has(~ #plc-picture:not([hidden])) {
+  display: none;
+}
+/* No header to leave room for: the board runs the full height, not the
+   usual 78% (see .bp in foundations). */
+.pl--focus .bp {
+  --bp-size: round(
+    down,
+    min(100cqh, calc(100cqw - var(--panel-w) - var(--board-gap) - var(--bp-bar))),
+    8px
+  );
+}
+/* The camera column takes the width the board leaves over, up to 560px, so
+   the real board shows big on a wide screen. On a laptop the board wins and
+   the column stays at its usual 310px. (Resolved where used, inside .bp, so
+   the cq units measure the board page.) */
+.pl--focus .pl-bp--cam {
+  --camcol-w: clamp(310px, calc(100cqw - 100cqh - var(--panel-w) - 2 * var(--board-gap)), 560px);
+}
+/* The camera's picture: a square as wide as the column, zoomed onto the
+   board (CameraReader.setZoom). The space under the messages stays free,
+   e.g. for a face camera laid over it when streaming. */
+.pl--focus .pl-cam__shell--zoom:not(.pl-cam__shell--big) .pl-cam__stage {
+  width: 100%;
+  aspect-ratio: 1;
+}
+.pl--focus .pl-cam__shell--zoom:not(.pl-cam__shell--big) .pl-cam__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  transform-origin: 0 0;
+}
+.pl-focus-brand,
+.pl-focus-exit {
+  display: none;
+}
+.pl--focus .pl-focus-brand {
+  position: fixed;
+  top: 0;
+  left: var(--page-pad);
+  height: var(--focus-strip);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  color: var(--text-2);
+  pointer-events: none;
+}
+.pl--focus .pl-focus-brand .sh-mark {
+  width: 20px;
+  height: 20px;
+}
+/* Out of the way until the pointer comes near or it is tabbed to. */
+.pl--focus .pl-focus-exit {
+  position: fixed;
+  top: calc((var(--focus-strip) - var(--h-control)) / 2);
+  right: var(--page-pad);
+  z-index: 30;
+  display: inline-flex;
+  opacity: 0.35;
+  transition: opacity var(--dur) var(--ease);
+}
+.pl--focus .pl-focus-exit:hover,
+.pl--focus .pl-focus-exit:focus-visible {
+  opacity: 1;
 }

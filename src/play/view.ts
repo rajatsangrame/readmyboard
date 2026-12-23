@@ -29,8 +29,10 @@ import { cameraSupported } from "./camera/watcher";
 import { Speaker, speechOutcome, speechSupported } from "./speech/tts";
 import { isMoveSan, sanToSpeech } from "./speech/sanToSpeech";
 import { openInAnalysis } from "../analysis/view";
+import { BRAND_MARK_SVG, BRAND_PARTS } from "../brand";
 
 const BOARD_HIDDEN_KEY = "play.boardHidden";
+const FOCUS_KEY = "play.focus";
 const NEW_GAME_KEY = "play.newGame";
 const LOBBY_TAB_KEY = "play.lobbyTab";
 
@@ -78,6 +80,12 @@ export function mountPlayArea(root: HTMLElement): () => void {
   const ctl = new PlayController(api);
   let board: PlayBoard | null = null;
   let boardHidden = localStorage.getItem(BOARD_HIDDEN_KEY) === "1";
+  /**
+   * Focus mode, during a game: no sidebar, header or camera settings, just the
+   * board, clocks, moves and the camera. Good for playing, and a clean picture
+   * to stream. Remembered, so the next game opens the same way.
+   */
+  let focus = localStorage.getItem(FOCUS_KEY) === "1";
   let newGame = loadNewGame();
   let lobbyTab: LobbyTab = (LOBBY_TABS.find((t) => t.id === localStorage.getItem(LOBBY_TAB_KEY))?.id ?? "new");
   // "Play the computer" on the home page: open New game with the computer
@@ -136,10 +144,30 @@ export function mountPlayArea(root: HTMLElement): () => void {
       <header class="tp-head tp-head--actions" id="pl-head"></header>
       <div id="pl-body"></div>
       <div class="toast" id="pl-toast" hidden></div>
+      <div class="pl-focus-brand" aria-hidden="true">${BRAND_MARK_SVG}<span class="brand-word">${esc(BRAND_PARTS.name)}<span class="brand-tld">${esc(BRAND_PARTS.tld)}</span></span></div>
+      <button class="ui-btn ui-btn--ghost pl-focus-exit" type="button" id="pl-focus-exit" title="Leave focus mode (Esc)">${icon("minimize")}<span>Exit focus</span><kbd>Esc</kbd></button>
     </div>`;
   const headEl = root.querySelector<HTMLElement>("#pl-head")!;
   const bodyEl = root.querySelector<HTMLElement>("#pl-body")!;
   const toastEl = root.querySelector<HTMLElement>("#pl-toast")!;
+  const plEl = root.querySelector<HTMLElement>(".pl")!;
+  root.querySelector<HTMLButtonElement>("#pl-focus-exit")!.addEventListener("click", () => setFocus(false));
+
+  /** Focus mode shows only in a game; the page outside Play (the sidebar) follows it too. */
+  function applyFocus() {
+    const on = focus && mode() === "game";
+    plEl.classList.toggle("pl--focus", on);
+    document.documentElement.classList.toggle("focus-mode", on);
+    camReader?.setZoom(on);
+  }
+
+  function setFocus(on: boolean) {
+    focus = on;
+    localStorage.setItem(FOCUS_KEY, on ? "1" : "0");
+    applyFocus();
+    if (on) toast("Focus mode: press Esc or F to leave.");
+    else headEl.querySelector<HTMLButtonElement>("#pl-focus")?.focus({ preventScroll: true });
+  }
 
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   const toast = (msg: string, err = false) => {
@@ -186,6 +214,11 @@ export function mountPlayArea(root: HTMLElement): () => void {
             ? `<button class="ui-btn ui-btn--ghost" type="button" id="pl-board-toggle" title="Show or hide the on-screen board">${icon(boardHidden ? "eye" : "eye-off")}<span>${boardHidden ? "Show board" : "Hide board"}</span></button>`
             : ""
         }
+        ${
+          m === "game"
+            ? `<button class="ui-btn ui-btn--ghost" type="button" id="pl-focus" title="Only the board, clocks, moves and camera (F)">${icon("maximize")}<span>Focus</span></button>`
+            : ""
+        }
         ${m === "setup" ? "" : `<button class="ui-btn ui-btn--ghost ui-btn--icon" type="button" id="pl-more-menu" title="More" aria-label="More">${icon("ellipsis-vertical")}</button>`}
       </div>`;
     headEl.querySelector<HTMLButtonElement>("#pl-board-toggle")?.addEventListener("click", () => {
@@ -194,6 +227,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
       renderHead();
       applyBoardVisibility();
     });
+    headEl.querySelector<HTMLButtonElement>("#pl-focus")?.addEventListener("click", () => setFocus(true));
     headEl.querySelector<HTMLButtonElement>("#pl-more-menu")?.addEventListener("click", () => void moreMenu());
     headEl.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
       b.addEventListener("click", () => goToLobbyTab(b.dataset.tab as LobbyTab)),
@@ -249,6 +283,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
       else if (m === "lobby") renderLobby();
       else renderGameShell();
       renderHead();
+      applyFocus();
     }
     if (m === "lobby") updateLobby();
     if (m === "game") updateGame();
@@ -1251,6 +1286,11 @@ export function mountPlayArea(root: HTMLElement): () => void {
     const t = e.target as HTMLElement | null;
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t?.isContentEditable) return;
     if (document.querySelector("dialog[open]")) return;
+    if (e.key === "f" || e.key === "F" || (e.key === "Escape" && focus)) {
+      e.preventDefault();
+      setFocus(e.key === "Escape" ? false : !focus);
+      return;
+    }
     const at = viewPly ?? ctl.game.sans.length - 1;
     const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: -1, End: Infinity }[e.key];
     if (to === undefined) return;
@@ -1484,6 +1524,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
     disposeCam?.();
     clearInterval(tick);
     window.removeEventListener("keydown", onNavKey);
+    document.documentElement.classList.remove("focus-mode");
     clearTimeout(toastTimer);
     offs.forEach((off) => off());
     root.removeEventListener("pointerdown", onFirstClick);

@@ -1,0 +1,32 @@
+# readmyboard.com
+
+> Play your online Lichess games on an ordinary, physical chess set. A phone or webcam watches the board, sends your moves to Lichess, and reads your opponent's replies out loud. Free, ad-free, no sign-up, and it runs in the browser on a computer.
+
+## How playing on a real board works
+
+1. Set the corners once: point the camera at your board and click its four corners. Save them for your table and use them again next time.
+2. Play your move on the board: the camera sees the move and sends it to Lichess.
+3. Hear the reply: your opponent's move is read out loud. Copy it onto your board, and the camera checks you got it right.
+
+You need a computer and a phone or webcam, and a Lichess account. You can play the computer (Stockfish), find an opponent, or challenge a friend. A focus mode shows only the board, clocks, moves and camera, which also makes a clean picture for streaming.
+
+Camera tips: camera above the board looking down, all four corners in view with the camera kept still, even light without glare, and pieces that stand out (a green-and-white board is best).
+
+Fair play: the app never runs an engine during your live games.
+
+## Also in the app
+
+- Lessons and puzzles: short lessons on forks, pins, attacking the king and more, each followed by puzzles.
+- Your own games: bring in your chess.com games; the engine checks your openings in your browser.
+- Study: lines, ideas and repertoires in chapters, with comments and variations; PGN import and export.
+- Analysis: a board with Stockfish.
+
+## Links
+
+- [Home](https://readmyboard.com/): what it does and how it works
+- [Play](https://readmyboard.com/play): start a game on your board
+- [Terms](https://readmyboard.com/terms) and [Privacy](https://readmyboard.com/privacy)
+- [Source code](https://github.com/rajatsangrame/readmyboard): free software, GPL-3.0-or-later
+- [Discord](https://discord.gg/Mnmz3a4JH): suggestions, problems and help
+
+readmyboard.com is an independent project, not made or endorsed by Lichess; it uses Lichess's public API.

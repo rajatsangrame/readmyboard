@@ -3405,6 +3405,10 @@ cg-board square.last-move {
   overflow: hidden;
   background: #000;
 }
+/* The video and its grid canvas, one box: zoomed as one (focus mode). */
+.pl-cam__frame {
+  position: relative;
+}
 .pl-cam__video {
   display: block;
   width: 100%;

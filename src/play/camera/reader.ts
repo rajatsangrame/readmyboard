@@ -203,6 +203,16 @@ export class CameraReader {
   private video: HTMLVideoElement;
   private overlay: HTMLCanvasElement;
   private shell: HTMLElement;
+  private stage: HTMLElement;
+  /** The video and its grid, moved and scaled as one when zoomed. */
+  private frame: HTMLElement;
+  /**
+   * Zoomed (Play's focus mode): the picture fills its box, cropped around the
+   * board's corners, so the real board shows big. The grid zooms with it.
+   */
+  private zoomed = false;
+  /** How much the zoom enlarges the picture (1: not zoomed). */
+  private zoomScale = 1;
   private bighead: HTMLElement;
   private deviceWrap: HTMLElement;
   private toggle: HTMLButtonElement;
@@ -219,8 +229,10 @@ export class CameraReader {
       <div class="pl-cam__shell">
         <div class="pl-cam__bighead"></div>
         <div class="pl-cam__stage">
-          <video class="pl-cam__video"></video>
-          <canvas class="pl-cam__overlay"></canvas>
+          <div class="pl-cam__frame">
+            <video class="pl-cam__video"></video>
+            <canvas class="pl-cam__overlay"></canvas>
+          </div>
           <button class="pl-cam__fullbtn" title="Full screen" aria-label="Full screen">${icon("maximize")}</button>
         </div>
       </div>`;
@@ -234,8 +246,11 @@ export class CameraReader {
     this.video = o.picture.querySelector("video")!;
     this.overlay = o.picture.querySelector("canvas")!;
     this.shell = o.picture.querySelector(".pl-cam__shell")!;
+    this.stage = o.picture.querySelector(".pl-cam__stage")!;
+    this.frame = o.picture.querySelector(".pl-cam__frame")!;
     this.bighead = o.picture.querySelector(".pl-cam__bighead")!;
     this.resized.observe(this.video);
+    this.resized.observe(this.stage);
     // Shown on hover over the picture (see the CSS), not in the button row.
     o.picture.querySelector<HTMLButtonElement>(".pl-cam__fullbtn")!.addEventListener("click", () => this.enterFull());
 
@@ -913,12 +928,58 @@ export class CameraReader {
     this.draw();
   }
 
+  /** Zoom the picture onto the board (focus mode), or show it whole. */
+  setZoom(on: boolean): void {
+    if (this.zoomed === on) return;
+    this.zoomed = on;
+    this.shell.classList.toggle("pl-cam__shell--zoom", on);
+    this.draw();
+  }
+
+  /**
+   * Zoomed: scale and move the frame so the board (its corners, with a margin)
+   * fills the stage, centred, never showing past the picture's edges when the
+   * picture is big enough to fill the stage. Corners not known yet: the whole
+   * picture, fitted. The big view (corners, full screen) is never zoomed.
+   */
+  private fitZoom(w: number, h: number): void {
+    const on = this.zoomed && !this.shell.classList.contains("pl-cam__shell--big");
+    const sw = this.stage.clientWidth;
+    const sh = this.stage.clientHeight;
+    if (!on || !sw || !sh) {
+      this.frame.style.transform = "";
+      this.zoomScale = 1;
+      return;
+    }
+    let [x0, y0, x1, y1] = [0, 0, w, h];
+    const c = this.drag?.corners ?? this.corners;
+    if (c) {
+      const xs = c.map((p) => p.x * w);
+      const ys = c.map((p) => p.y * h);
+      const pad = 0.08 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      x0 = Math.max(0, Math.min(...xs) - pad);
+      x1 = Math.min(w, Math.max(...xs) + pad);
+      y0 = Math.max(0, Math.min(...ys) - pad);
+      y1 = Math.min(h, Math.max(...ys) + pad);
+    }
+    const sc = Math.min(sw / (x1 - x0), sh / (y1 - y0), 4);
+    const fw = w * sc;
+    const fh = h * sc;
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    const tx = fw >= sw ? clamp(sw / 2 - ((x0 + x1) / 2) * sc, sw - fw, 0) : (sw - fw) / 2;
+    const ty = fh >= sh ? clamp(sh / 2 - ((y0 + y1) / 2) * sc, sh - fh, 0) : (sh - fh) / 2;
+    this.frame.style.transform = `translate(${tx}px, ${ty}px) scale(${sc})`;
+    this.zoomScale = sc;
+  }
+
   private draw(): void {
     const { video, overlay } = this;
     const w = video.clientWidth;
     const h = video.clientHeight;
     if (!w || !h) return;
-    const dpr = window.devicePixelRatio || 1;
+    this.fitZoom(w, h);
+    // Zoomed, the canvas is drawn at the size it shows, so the grid stays sharp.
+    const dpr = (window.devicePixelRatio || 1) * this.zoomScale;
     if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) {
       overlay.width = Math.round(w * dpr);
       overlay.height = Math.round(h * dpr);
@@ -998,7 +1059,7 @@ export class CameraReader {
     }
     // Grid: blue while a hand is over the board, orange while moving, green when still.
     g.strokeStyle = this.watcher.handOver ? "rgba(56,132,255,0.9)" : this.watcher.moving ? "rgba(245,166,35,0.9)" : "rgba(88,166,52,0.9)";
-    g.lineWidth = 1.5;
+    g.lineWidth = 1.5 / this.zoomScale;
     for (let k = 0; k <= 8; k++) {
       const a = apply(H, { x: k, y: 0 });
       const b = apply(H, { x: k, y: 8 });
