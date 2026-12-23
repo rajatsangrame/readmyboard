@@ -28,5 +28,7 @@ Fair play: the app never runs an engine during your live games.
 - [Terms](https://readmyboard.com/terms) and [Privacy](https://readmyboard.com/privacy)
 - [Source code](https://github.com/rajatsangrame/readmyboard): free software, GPL-3.0-or-later
 - [Discord](https://discord.gg/Mnmz3a4JH): suggestions, problems and help
+- [YouTube](https://www.youtube.com/@readmyboard): videos and live games on a real board
+- [Instagram](https://www.instagram.com/readmyboard)
 
 readmyboard.com is an independent project, not made or endorsed by Lichess; it uses Lichess's public API.

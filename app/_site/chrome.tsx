@@ -5,6 +5,8 @@ import { APP_NAME, BRAND_MARK_SVG, BRAND_PARTS } from "../../src/brand";
 export const CHESSDIAL_URL = "https://chessdial.com/coaches/6aeb26b9eefc7b6c11972129";
 export const SUPPORT_URL = "https://buymeacoffee.com/rajatsangrame";
 export const DISCORD_URL = "https://discord.gg/Mnmz3a4JH";
+export const YOUTUBE_URL = "https://www.youtube.com/@readmyboard";
+export const INSTAGRAM_URL = "https://www.instagram.com/readmyboard";
 /** The site's public source code (GPL), exported by scripts/publish-source.mjs. */
 export const SOURCE_URL = "https://github.com/rajatsangrame/readmyboard";
 
@@ -46,6 +48,12 @@ export function SiteFooter() {
         <span className="lp-grow" />
         <a href={DISCORD_URL} target="_blank" rel="noopener">
           Discord
+        </a>
+        <a href={YOUTUBE_URL} target="_blank" rel="noopener">
+          YouTube
+        </a>
+        <a href={INSTAGRAM_URL} target="_blank" rel="noopener">
+          Instagram
         </a>
         <a href={SUPPORT_URL} target="_blank" rel="noopener">
           Support
