@@ -12,7 +12,7 @@ import type { Key } from "chessground/types";
 import { icon } from "../icons";
 import { repaint } from "../games/select";
 import { createBoardPage } from "../ui/boardPage";
-import { actionMenu, confirmDialog } from "../games/dialog";
+import { acceptDialog, actionMenu, confirmDialog } from "../games/dialog";
 import { esc } from "../games/ui";
 import { moveRowsHtml } from "./moveList";
 import { tokenProvider } from "./auth";
@@ -35,6 +35,8 @@ const BOARD_HIDDEN_KEY = "play.boardHidden";
 const FOCUS_KEY = "play.focus";
 const NEW_GAME_KEY = "play.newGame";
 const LOBBY_TAB_KEY = "play.lobbyTab";
+/** The first-visit disclaimer was accepted. */
+const DISCLAIMER_KEY = "play.disclaimerAccepted";
 
 /** The lobby's sections, one at a time. */
 type LobbyTab = "new" | "camera" | "speech";
@@ -72,7 +74,35 @@ type Starting =
 
 type Mode = "setup" | "lobby" | "game";
 
+/**
+ * Shown once, the first time "Find opponent" is clicked (not for the computer
+ * or a friend): the camera and voice can get a move wrong, and a wrong move is
+ * played on Lichess. Only "I accept" closes it. Resolves true once accepted.
+ */
+function showDisclaimer(onDispose: (dispose: () => void) => void): Promise<boolean> {
+  if (localStorage.getItem(DISCLAIMER_KEY) === "1") return Promise.resolve(true);
+  const d = acceptDialog({
+    title: "Before your first game",
+    body: "The camera reads moves reliably on a good setup, but now and then it can misread one, depending on your camera, lighting and board.",
+    points: [
+      "Follow the camera tips and set the four corners carefully.",
+      "Each move waits a moment before it's sent, so you can cancel one that was read wrong.",
+      "New to it? Play the computer first to get used to it before rated games.",
+      "You're responsible for the games you play here, including their results.",
+    ],
+    accept: "I accept",
+    iconName: "lightbulb",
+  });
+  onDispose(d.dispose);
+  return d.accepted.then((ok) => {
+    if (ok) localStorage.setItem(DISCLAIMER_KEY, "1");
+    return ok;
+  });
+}
+
 export function mountPlayArea(root: HTMLElement): () => void {
+  /** Closes the disclaimer, if it's open, when Play goes away. */
+  let closeDisclaimer = () => {};
   const api = new LichessApi(tokenProvider);
   /** Back from "Log in with Lichess", swapping the code for a token. */
   let loggingIn = loginReturned();
@@ -764,6 +794,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
 
   async function startGame() {
     const ng = newGame;
+    if (ng.kind === "seek" && !(await showDisclaimer((d) => (closeDisclaimer = d)))) return;
     startError = null;
     const opts = { minutes: ng.minutes, increment: ng.increment, color: ng.color, rated: ng.rated };
     try {
@@ -1520,6 +1551,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
   }
 
   return () => {
+    closeDisclaimer();
     if (starting.kind === "seek") starting.abort.abort();
     disposeCam?.();
     clearInterval(tick);

@@ -3760,3 +3760,18 @@ cg-board square.last-move {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* One-time notice (Play's disclaimer): the points under the heading. */
+.dlg__points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -4px 0 0;
+  padding: 12px 14px 12px 30px;
+  border-radius: 9px;
+  background: var(--fill);
+  font-size: 13.5px;
+  line-height: var(--lh-body);
+  color: var(--sub);
+  text-wrap: pretty;
+}

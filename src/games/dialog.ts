@@ -74,6 +74,55 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
   }).then((v) => v === true);
 }
 
+export interface AcceptOptions {
+  title: string;
+  body: string;
+  points: string[];
+  accept: string;
+  iconName?: string;
+}
+
+/**
+ * A notice that only its one button closes: no Cancel, and Esc and the
+ * backdrop do nothing. Resolves once accepted. `dispose` closes it without
+ * accepting (the view it belongs to is going away).
+ */
+export function acceptDialog(opts: AcceptOptions): { accepted: Promise<boolean>; dispose: () => void } {
+  const el = document.createElement("dialog");
+  el.className = "dlg dlg--accept";
+  el.innerHTML = `
+    <form method="dialog" class="dlg__form">
+      <div class="dlg__head">
+        <span class="dlg__icon">${icon(opts.iconName ?? "circle-alert")}</span>
+        <div>
+          <h2 class="dlg__title">${esc(opts.title)}</h2>
+          <p class="dlg__body">${esc(opts.body)}</p>
+        </div>
+      </div>
+      <ul class="dlg__points">${opts.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+      <div class="dlg__foot">
+        <button type="button" class="btn btn--primary" data-act="ok">${esc(opts.accept)}</button>
+      </div>
+    </form>`;
+  // Esc fires "cancel" on a modal dialog: keep it open.
+  el.addEventListener("cancel", (e) => e.preventDefault());
+  let dispose = () => {};
+  const accepted = new Promise<boolean>((resolve) => {
+    el.addEventListener("close", () => {
+      el.remove();
+      resolve(el.returnValue === "ok");
+    });
+    dispose = () => el.open && el.close();
+  });
+  document.body.appendChild(el);
+  repaint();
+  const ok = el.querySelector<HTMLButtonElement>('[data-act="ok"]')!;
+  ok.onclick = () => el.close("ok");
+  el.showModal();
+  setTimeout(() => ok.focus(), 30);
+  return { accepted, dispose };
+}
+
 export interface AccountAnswer {
   username: string;
   kind: "mine" | "scouted";
