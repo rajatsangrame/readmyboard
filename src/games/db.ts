@@ -253,12 +253,6 @@ export async function getAnalysis(
   );
 }
 
-/** Ids of this account's games that already have a verdict, for the queue. */
-export async function analyzedGameIds(accountId: string): Promise<Set<string>> {
-  const rows = await listAnalysis(accountId);
-  return new Set(rows.map((r) => r.gameId));
-}
-
 // ── Eval cache (global) ──────────────────────────────────────────────────
 
 export async function getEval(key: string): Promise<EvalRec | undefined> {

@@ -25,7 +25,7 @@ export const library: BookInfo[] = [
     id: "fundamentals",
     title: "Chess Fundamentals",
     titleHtml: "Chess <b>Fundamentals</b>",
-    blurb: "Forks, pins, attacking the king, weak squares and basic endgames: short lessons with puzzles.",
+    blurb: "Tactics, attacking the king, strategy, endgames and calculation: short lessons with puzzles.",
     intro:
       "Each topic opens with a short lesson, then a few puzzles. Play the moves on the board: the opponent replies, and a wrong move shows why it fails.",
     chapters: fundamentalsChapters,

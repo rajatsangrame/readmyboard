@@ -7,26 +7,25 @@
 //    is the game. The conversion below is the one Lichess uses, so the labels
 //    line up with what you see on an analysis board you already trust.
 //
-//  * We only analyze the opening phase. That is where the question "which of my
-//    openings leaks rating" is answered, and it makes a game cost ~5s instead of
-//    ~60s. Full-game analysis is a per-game button, not a batch job.
+//  * The opening is always analyzed: it answers "which of my openings leaks
+//    rating", and costs ~5s a game. The middlegame and endgame take longer, so
+//    they are checked in every game only when the user asks for them.
 
 import { Chess } from "chess.js";
 import { sharedEngine, type Engine } from "./engine";
 import {
   getAccount,
   getEvals,
+  getAnalysis,
+  listAnalysis,
   putAnalysis,
   putEvals,
-  analyzedGameIds,
   listGames,
   LOCAL_OWNER,
 } from "./db";
 import { isBookPly } from "./openings";
-import type { EvalRec, GameAnalysis, GameRec, Mistake, Severity } from "./types";
-
-/** How many half-moves of each game we look at (18 moves a side). */
-export const OPENING_PLIES = 36;
+import { checkedPhases, needsAnalysis, PHASES, phaseOfMistake, phasesOf } from "./phases";
+import type { EvalRec, GameAnalysis, GameRec, Mistake, Phase, Severity } from "./types";
 
 /** Engine budget per position. ~250ms reaches depth ~18 in the opening. */
 export const DEFAULT_MOVETIME = 250;
@@ -64,11 +63,11 @@ function evalKey(fen: string, movetime: number): string {
   return `${fen.split(" ").slice(0, 4).join(" ")}|${movetime}`;
 }
 
-/** Every position of the game up to `plies`, as FENs, index 0 = start. */
-function positionsOf(game: GameRec, plies: number): string[] {
+/** Every position of the game, as FENs, index 0 = start. */
+function positionsOf(game: GameRec): string[] {
   const chess = new Chess();
   const fens = [chess.fen()];
-  for (const san of game.moves.slice(0, plies)) {
+  for (const san of game.moves) {
     try {
       chess.move(san);
     } catch {
@@ -77,6 +76,17 @@ function positionsOf(game: GameRec, plies: number): string[] {
     fens.push(chess.fen());
   }
   return fens;
+}
+
+/**
+ * A finished position's score, for the side to move: mated, or drawn. Null
+ * while there is still a game to play; the engine has nothing to search here.
+ */
+export function finishedScore(fen: string): { cp: number | null; mate: number | null; best: string } | null {
+  const chess = new Chess(fen);
+  if (chess.isCheckmate()) return { cp: null, mate: 0, best: "" };
+  if (chess.isStalemate() || chess.isInsufficientMaterial()) return { cp: 0, mate: null, best: "" };
+  return null;
 }
 
 /** UCI ("g1f3") → SAN ("Nf3") in the given position. */
@@ -96,7 +106,8 @@ function uciToSan(fen: string, uci: string): string {
 }
 
 export interface AnalyzeOptions {
-  plies?: number;
+  /** Phases to check, on top of those already checked. Default: the opening. */
+  phases?: Phase[];
   movetime?: number;
   signal?: AbortSignal;
   /** Called as positions finish, for the progress bar inside one game. */
@@ -114,28 +125,39 @@ export async function analyzeGame(
   engine: Engine = sharedEngine(),
   opts: AnalyzeOptions = {},
 ): Promise<GameAnalysis> {
-  const plies = opts.plies ?? OPENING_PLIES;
   const movetime = opts.movetime ?? DEFAULT_MOVETIME;
+  // Adding a phase keeps the ones checked before; their evals are cached.
+  const have = checkedPhases(await getAnalysis(game.id));
+  const want = opts.phases ?? ["opening"];
+  const phases = PHASES.filter((p) => have.includes(p) || want.includes(p));
 
-  const fens = positionsOf(game, plies);
-  const keys = fens.map((f) => evalKey(f, movetime));
+  const fens = positionsOf(game);
+  const phaseAt = phasesOf(fens);
+  const myTurn = game.myColor === "w" ? 0 : 1;
+  const myPlies: number[] = [];
+  for (let ply = myTurn; ply + 1 < fens.length; ply += 2) {
+    if (phases.includes(phaseAt[ply])) myPlies.push(ply);
+  }
+  // My move needs the position before it and the one after.
+  const needed = myPlies.flatMap((ply) => [ply, ply + 1]);
+  const keys = needed.map((i) => evalKey(fens[i], movetime));
 
   // One read for the whole game. After a few dozen games in the same opening
   // this returns almost everything and the engine barely runs.
   const cached = await getEvals(keys);
   const fresh: EvalRec[] = [];
-  const evals: EvalRec[] = [];
+  const evals = new Map<number, EvalRec>();
 
-  for (let i = 0; i < fens.length; i++) {
-    opts.onPosition?.(i, fens.length);
+  for (let i = 0; i < needed.length; i++) {
+    opts.onPosition?.(i, needed.length);
     if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
 
     const hit = cached.get(keys[i]);
     if (hit) {
-      evals.push(hit);
+      evals.set(needed[i], hit);
       continue;
     }
-    const raw = await engine.evaluate(fens[i], movetime);
+    const raw = finishedScore(fens[needed[i]]) ?? (await engine.evaluate(fens[needed[i]], movetime));
     const rec: EvalRec = {
       key: keys[i],
       cp: raw.cp,
@@ -143,27 +165,27 @@ export async function analyzeGame(
       best: raw.best,
       movetime,
     };
-    evals.push(rec);
+    evals.set(needed[i], rec);
     fresh.push(rec);
   }
   if (fresh.length) await putEvals(fresh);
 
-  const myTurn = game.myColor === "w" ? 0 : 1;
   const mistakes: Mistake[] = [];
-  let cpLossTotal = 0;
-  let myMoves = 0;
+  const cpLoss: Partial<Record<Phase, { total: number; moves: number }>> = {};
 
-  for (let ply = myTurn; ply + 1 < evals.length; ply += 2) {
-    const before = evals[ply];
-    const after = evals[ply + 1];
+  for (const ply of myPlies) {
+    const before = evals.get(ply)!;
+    const after = evals.get(ply + 1)!;
+    const phase = phaseAt[ply];
 
     // `before` is scored for me (I'm to move); `after` is scored for my
     // opponent, so it flips.
     const cpBefore = toCp(before);
     const cpAfter = -toCp(after);
 
-    myMoves++;
-    cpLossTotal += Math.min(Math.max(cpBefore - cpAfter, 0), 1000);
+    const sum = (cpLoss[phase] ??= { total: 0, moves: 0 });
+    sum.moves++;
+    sum.total += Math.min(Math.max(cpBefore - cpAfter, 0), 1000);
 
     const wBefore = winPct(cpBefore);
     const wAfter = winPct(cpAfter);
@@ -188,16 +210,25 @@ export async function analyzeGame(
       loss: Math.round(loss * 10) / 10,
       severity,
       inBook: isBookPly(game.moves, ply),
+      phase,
     });
+  }
+
+  const phaseAcpl: Partial<Record<Phase, number>> = {};
+  for (const p of PHASES) {
+    const sum = cpLoss[p];
+    if (sum) phaseAcpl[p] = Math.round(sum.total / sum.moves);
   }
 
   const analysis: GameAnalysis = {
     gameId: game.id,
     accountId: game.accountId,
     openingFamily: game.openingFamily,
-    acpl: myMoves ? Math.round(cpLossTotal / myMoves) : 0,
+    acpl: phaseAcpl.opening ?? 0,
+    phases,
+    phaseAcpl,
     mistakes,
-    pliesAnalyzed: myMoves,
+    pliesAnalyzed: myPlies.length,
     movetime,
     analyzedAt: Date.now(),
     owner: LOCAL_OWNER,
@@ -213,21 +244,17 @@ export interface QueueProgress {
 }
 
 /**
- * Analyzes everything in this account that has no verdict yet, oldest first.
+ * Analyzes every game in this account that lacks a wanted phase, oldest first.
  *
  * Resumable by construction: each game's result is written before the next one
- * starts, and the queue is recomputed from "games minus analyzed games" every
+ * starts, and the queue is recomputed from the saved verdicts every
  * time it runs, so closing the tab mid-way costs at most one game.
  */
 export async function runQueue(
   accountId: string,
   opts: AnalyzeOptions & { onProgress?: (p: QueueProgress) => void } = {},
 ): Promise<number> {
-  const [games, done] = await Promise.all([
-    listGames(accountId),
-    analyzedGameIds(accountId),
-  ]);
-  const todo = games.filter((g) => !done.has(g.id)).reverse();
+  const todo = (await pendingGames(accountId, opts.phases ?? ["opening"])).reverse();
   const engine = sharedEngine();
 
   for (let i = 0; i < todo.length; i++) {
@@ -250,13 +277,11 @@ export async function runQueue(
   return todo.length;
 }
 
-/** How many of this account's games still need analyzing. */
-export async function pendingCount(accountId: string): Promise<number> {
-  const [games, done] = await Promise.all([
-    listGames(accountId),
-    analyzedGameIds(accountId),
-  ]);
-  return games.filter((g) => !done.has(g.id)).length;
+/** This account's games that still need one of these phases checked. */
+export async function pendingGames(accountId: string, phases: Phase[]): Promise<GameRec[]> {
+  const [games, analyses] = await Promise.all([listGames(accountId), listAnalysis(accountId)]);
+  const byId = new Map(analyses.map((a) => [a.gameId, a]));
+  return games.filter((g) => needsAnalysis(byId.get(g.id), phases));
 }
 
 // ── Aggregation: the part that actually helps you prepare ────────────────
@@ -305,7 +330,10 @@ export function buildOpeningRows(
   games: GameRec[],
   analyses: GameAnalysis[],
 ): OpeningRow[] {
-  const byId = new Map(analyses.map((a) => [a.gameId, a]));
+  // This report is about openings: later mistakes have no place in it.
+  const byId = new Map(
+    analyses.map((a) => [a.gameId, { ...a, mistakes: a.mistakes.filter((m) => phaseOfMistake(m) === "opening") }]),
+  );
   const rows = new Map<string, OpeningRow>();
 
   for (const g of games) {

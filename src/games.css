@@ -138,7 +138,7 @@
   border: 0;
 }
 .gm-filters .field--search {
-  flex: 1 1 220px;
+  flex: 1 1 150px;
   max-width: 320px;
 }
 .gm-filters #f-count {
@@ -205,7 +205,7 @@
 .gm-row__date {
   text-align: right;
 }
-/* A blunder in the opening stands out from the quiet columns. */
+/* A blunder stands out from the quiet columns. */
 .gm-row__found--bad {
   color: var(--danger);
 }
@@ -339,6 +339,12 @@
 }
 .st-move--on .gm-nag {
   color: inherit;
+}
+#gm-pane-review .tr-sol__head:not(:first-child) {
+  margin-top: var(--sp-5);
+}
+.gm-more {
+  padding-top: var(--sp-3);
 }
 .gm-found {
   list-style: none;

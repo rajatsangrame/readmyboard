@@ -75,6 +75,8 @@ export interface EvalRec {
 
 export type Severity = "inaccuracy" | "mistake" | "blunder";
 
+export type Phase = "opening" | "middlegame" | "endgame";
+
 /** One move of yours the engine disagreed with, with the cost in win%. */
 export interface Mistake {
   /** Half-move index within the game, 0-based. */
@@ -93,6 +95,8 @@ export interface Mistake {
   severity: Severity;
   /** Still inside the bundled opening book — shown, but not counted as a leak. */
   inBook: boolean;
+  /** Missing on verdicts saved before phases existed: the opening. */
+  phase?: Phase;
 }
 
 /** The engine's verdict on one game. One row per analyzed game. */
@@ -100,8 +104,12 @@ export interface GameAnalysis {
   gameId: string;
   accountId: string;
   openingFamily: string;
-  /** Average centipawn loss over the analyzed plies (opening phase). */
+  /** Average centipawn loss over the opening phase. */
   acpl: number;
+  /** The phases checked. Missing on older verdicts: the opening only. */
+  phases?: Phase[];
+  /** Average centipawn loss per checked phase; a phase the game never reached is left out. */
+  phaseAcpl?: Partial<Record<Phase, number>>;
   mistakes: Mistake[];
   /** How many of your moves were actually evaluated. */
   pliesAnalyzed: number;

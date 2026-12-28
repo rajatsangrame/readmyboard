@@ -34,6 +34,25 @@
   line-height: var(--lh-prose);
 }
 
+.lib-updated {
+  flex: none;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.lib-titlerow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+/* Beside the title only where the header (with its own copy) is hidden. */
+@media (min-width: 821px) {
+  .lib-titlerow .lib-updated {
+    display: none;
+  }
+}
+
 /* "Continue: Forks · Chess Fundamentals" — the most likely next click. */
 .lib-continue {
   display: flex;

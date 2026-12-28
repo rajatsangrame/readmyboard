@@ -22,9 +22,20 @@ import {
   putSync,
 } from "./db";
 import { ChessComError, fetchAccount, syncGames } from "./chesscom";
-import { analyzeGame, pendingCount, runQueue, OPENING_PLIES } from "./analysis";
+import { analyzeGame, pendingGames, runQueue } from "./analysis";
+import {
+  checkedPhases,
+  needsAnalysis,
+  OPENING_PLIES,
+  PHASE_LABEL,
+  phaseList,
+  phaseOfMistake,
+  PHASES,
+  setWantedPhase,
+  wantedPhases,
+} from "./phases";
 import { sharedEngine } from "./engine";
-import type { Account, GameAnalysis, GameRec, GameResult } from "./types";
+import type { Account, GameAnalysis, GameRec, GameResult, Mistake, Phase } from "./types";
 import {
   debounce,
   esc,
@@ -103,9 +114,10 @@ interface QueueState {
   done: number;
   total: number;
   accountId: string | null;
+  phases: Phase[];
 }
 
-let queue: QueueState = { running: false, done: 0, total: 0, accountId: null };
+let queue: QueueState = { running: false, done: 0, total: 0, accountId: null, phases: [] };
 let queueAbort: AbortController | null = null;
 const queueListeners = new Set<() => void>();
 
@@ -113,18 +125,20 @@ const notifyQueue = () => queueListeners.forEach((fn) => fn());
 
 async function startQueue(accountId: string, onDone: () => void) {
   if (queue.running) return;
-  queueAbort = new AbortController();
-  queue = {
-    running: true,
-    done: 0,
-    total: await pendingCount(accountId),
-    accountId,
-  };
+  const abort = (queueAbort = new AbortController());
+  const phases = wantedPhases();
+  queue = { running: true, done: 0, total: 0, accountId, phases };
+  const total = (await pendingGames(accountId, phases)).length;
+  // Stopped, or restarted with other phases, while waiting: no longer ours.
+  if (abort.signal.aborted) return;
+  queue = { ...queue, total };
   notifyQueue();
   try {
     await runQueue(accountId, {
-      signal: queueAbort.signal,
+      signal: abort.signal,
+      phases,
       onProgress: (p) => {
+        if (abort.signal.aborted) return;
         queue = { ...queue, done: p.done, total: p.total };
         notifyQueue();
       },
@@ -132,6 +146,7 @@ async function startQueue(accountId: string, onDone: () => void) {
   } catch (err) {
     console.warn("analysis queue stopped", err);
   }
+  if (abort.signal.aborted) return onDone();
   queue = { ...queue, running: false };
   notifyQueue();
   onDone();
@@ -179,6 +194,8 @@ interface Filters {
   color: string;
   result: string;
   family: string;
+  /** Only games with a mistake or blunder in this phase; "" for all games. */
+  phase: Phase | "";
   search: string;
 }
 
@@ -187,16 +204,23 @@ const EMPTY_FILTERS: Filters = {
   color: "",
   result: "",
   family: "",
+  phase: "",
   search: "",
 };
 
-function applyFilters(games: GameRec[], f: Filters): GameRec[] {
+/** The blunders and mistakes the list counts: in one phase, or all of them. */
+const listed = (a: GameAnalysis | undefined, phase: Phase | ""): Mistake[] =>
+  (a?.mistakes ?? []).filter((m) => m.severity !== "inaccuracy" && (!phase || phaseOfMistake(m) === phase));
+
+function applyFilters(games: GameRec[], f: Filters, analyses: GameAnalysis[]): GameRec[] {
+  const byId = new Map(analyses.map((a) => [a.gameId, a]));
   const q = f.search.trim().toLowerCase();
   return games.filter((g) => {
     if (f.timeClass && g.timeClass !== f.timeClass) return false;
     if (f.color && g.myColor !== f.color) return false;
     if (f.result && g.result !== f.result) return false;
     if (f.family && g.openingFamily !== f.family) return false;
+    if (f.phase && !listed(byId.get(g.id), f.phase).length) return false;
     if (q) {
       const opp = (g.myColor === "w" ? g.black : g.white).toLowerCase();
       if (!opp.includes(q) && !g.openingName.toLowerCase().includes(q))
@@ -331,7 +355,7 @@ export function mountGames(root: HTMLElement): () => void {
   }
 
   /** The games the list shows, in order: prev / next game walk this. */
-  const shownGames = () => applyFilters(games, filters);
+  const shownGames = () => applyFilters(games, filters, analyses);
 
   // ── Header: view tabs, account, sync — or, on a game, the way back ─────
 
@@ -452,11 +476,10 @@ export function mountGames(root: HTMLElement): () => void {
       return;
     }
     const prefs = loadSyncPrefs();
-    // Counted against the games actually held, not the raw analysis rows: an
-    // orphaned row must never be able to claim games that aren't there.
-    const gameIds = new Set(games.map((g) => g.id));
-    const analysed = analyses.reduce((n, a) => n + (gameIds.has(a.gameId) ? 1 : 0), 0);
-    const pending = games.length - analysed;
+    const wanted = wantedPhases();
+    // Filtering by a phase that isn't being checked offers to check it.
+    const offer = tab === "games" && filters.phase && !wanted.includes(filters.phase) ? filters.phase : null;
+    const pending = pendingFor(offer ? [...wanted, offer] : wanted);
     // A first sync needs its range chosen, so the settings start open until
     // then; the menu can still hide them.
     const opts = syncOptsOpen();
@@ -478,6 +501,11 @@ export function mountGames(root: HTMLElement): () => void {
             </select>
           </label>
           <label class="chk" title="Analyse new games after each sync"><input type="checkbox" id="g-auto" ${autoAnalyze() ? "checked" : ""}> Analyse automatically</label>
+          <span class="ui-label">Check</span>
+          <label class="chk" title="Always checked: the opening report needs it"><input type="checkbox" checked disabled> Opening</label>
+          ${(["middlegame", "endgame"] as const)
+            .map((p) => `<label class="chk" title="Takes the engine longer per game"><input type="checkbox" data-phase="${p}" ${wanted.includes(p) ? "checked" : ""}> ${PHASE_LABEL[p]}</label>`)
+            .join("")}
         </div>`
           : ""
       }
@@ -487,13 +515,18 @@ export function mountGames(root: HTMLElement): () => void {
           : `<div class="gm-queue">
           <span class="gm-queue__t">${
             queue.running
-              ? `Analysing game ${queue.done + 1} of ${queue.total} · opening phase, first ${OPENING_PLIES / 2} moves`
-              : `${pending} game${pending === 1 ? "" : "s"} not analysed yet`
+              ? `Analysing game ${Math.min(queue.done + 1, queue.total)} of ${queue.total} · ${phaseList(queue.phases)}`
+              : `${pending} game${pending === 1 ? "" : "s"} not checked yet · ${phaseList(offer ? [offer] : wanted)}`
           }</span>
           ${
-            queue.running
-              ? `<button class="ui-btn ui-btn--ghost" type="button" id="g-stop">Pause</button>`
-              : `<button class="ui-btn" type="button" id="g-run">Analyse now</button>`
+            offer
+              ? `<button class="ui-btn" type="button" id="g-offer">Check ${offer}s too</button>`
+              : queue.running
+                ? ""
+                : `<button class="ui-btn" type="button" id="g-run">Analyse now</button>`
+          }
+          ${
+            queue.running ? `<button class="ui-btn ui-btn--ghost" type="button" id="g-stop">Pause</button>` : ""
           }
           ${queue.running && queue.total ? `<div class="gm-queue__track"><div class="gm-queue__fill" style="width:${Math.round((queue.done / queue.total) * 100)}%"></div></div>` : ""}
         </div>`
@@ -516,10 +549,38 @@ export function mountGames(root: HTMLElement): () => void {
         setAutoAnalyze(auto.checked);
         if (auto.checked) maybeAutoAnalyze();
       };
+    statusEl.querySelectorAll<HTMLInputElement>("[data-phase]").forEach((c) => {
+      c.onchange = () => {
+        setWantedPhase(c.dataset.phase as Phase, c.checked);
+        phasesChanged(false);
+      };
+    });
+    const offerBtn = statusEl.querySelector<HTMLButtonElement>("#g-offer");
+    if (offerBtn)
+      offerBtn.onclick = () => {
+        setWantedPhase(offer!, true);
+        phasesChanged(true);
+      };
     const run = statusEl.querySelector<HTMLButtonElement>("#g-run");
     if (run) run.onclick = () => account && startQueue(account.id, afterQueue);
     const stop = statusEl.querySelector<HTMLButtonElement>("#g-stop");
     if (stop) stop.onclick = stopQueue;
+  }
+
+  /** Games held that lack one of these phases. */
+  function pendingFor(phases: Phase[]): number {
+    const byId = new Map(analyses.map((a) => [a.gameId, a]));
+    return games.filter((g) => needsAnalysis(byId.get(g.id), phases)).length;
+  }
+
+  /** A running queue restarts with the new phases; `start` begins one if none is running. */
+  function phasesChanged(start: boolean) {
+    const running = queue.running;
+    if (running) stopQueue();
+    if (account && (running || start)) void startQueue(account.id, afterQueue);
+    else maybeAutoAnalyze();
+    renderStatus();
+    repaint(statusEl);
   }
 
   async function afterQueue() {
@@ -529,7 +590,7 @@ export function mountGames(root: HTMLElement): () => void {
 
   function maybeAutoAnalyze() {
     if (!account || !autoAnalyze() || queue.running) return;
-    if (games.length > analyses.length) startQueue(account.id, afterQueue);
+    if (pendingFor(wantedPhases())) startQueue(account.id, afterQueue);
   }
 
   // ── Account actions ───────────────────────────────────────────────────
@@ -674,10 +735,10 @@ export function mountGames(root: HTMLElement): () => void {
     bodyEl.innerHTML = `
       <div class="gm-page gm-welcome">
         <h1 class="gm-welcome__t">Your games</h1>
-        <p>Bring in your chess.com games. The engine checks the opening phase of each one, on this device, and shows where your openings keep going wrong.</p>
+        <p>Bring in your chess.com games. The engine checks them on this device and shows where your openings keep going wrong. It can check your middlegames and endgames too.</p>
         <ul class="gm-welcome__list">
           <li>Choose which time controls to fetch and how far back to go.</li>
-          <li>Analysis runs in your browser, about 5 seconds a game.</li>
+          <li>Analysis runs in your browser, about 5 seconds a game for the opening, longer for the rest.</li>
           <li>Save the positions you misplay to Study and revise them.</li>
         </ul>
         <div><button class="ui-btn ui-btn--primary" type="button" id="g-start">${icon("plus")}<span>Add chess.com account</span></button></div>
@@ -716,6 +777,10 @@ export function mountGames(root: HTMLElement): () => void {
             <option value="">All time controls</option>
             ${["rapid", "blitz", "bullet", "daily"].map((t) => `<option value="${t}" ${filters.timeClass === t ? "selected" : ""}>${t[0].toUpperCase() + t.slice(1)}</option>`).join("")}
           </select>
+          <select id="f-phase" aria-label="Mistakes by phase">
+            <option value="">All phases</option>
+            ${PHASES.map((p) => `<option value="${p}" ${filters.phase === p ? "selected" : ""}>${PHASE_LABEL[p]} mistakes</option>`).join("")}
+          </select>
           <button class="ui-btn ui-btn--ghost" type="button" id="f-clear" hidden>Clear</button>
           <span class="gm-meta" id="f-count"></span>
         </div>
@@ -735,14 +800,19 @@ export function mountGames(root: HTMLElement): () => void {
         el.onchange = () => {
           setFilters({ ...filters, [key]: el.value });
           renderList();
+          if (key !== "phase") return;
+          renderStatus(); // may offer to check this phase
+          repaint(statusEl);
         };
     };
     bind("#f-family", "family");
     bind("#f-color", "color");
     bind("#f-result", "result");
     bind("#f-tc", "timeClass");
+    bind("#f-phase", "phase");
     bodyEl.querySelector<HTMLButtonElement>("#f-clear")!.onclick = () => {
       setFilters({ ...EMPTY_FILTERS });
+      renderStatus();
       renderGamesTab();
       repaint();
     };
@@ -777,18 +847,21 @@ export function mountGames(root: HTMLElement): () => void {
   function gameRow(g: GameRec, a: GameAnalysis | undefined): string {
     const opp = g.myColor === "w" ? g.black : g.white;
     const oppElo = g.myColor === "w" ? g.blackElo : g.whiteElo;
-    const blunders = a?.mistakes.filter((m) => m.severity === "blunder").length ?? 0;
-    const mistakes = a?.mistakes.filter((m) => m.severity === "mistake").length ?? 0;
+    const found = listed(a, filters.phase);
+    const blunders = found.filter((m) => m.severity === "blunder").length;
+    const mistakes = found.length - blunders;
     const count = (n: number, word: string) => (n ? `${n} ${word}${n === 1 ? "" : "s"}` : "");
-    // The analysis covers the opening only: the words say so, not just the tooltip.
-    const found = [count(blunders, "blunder"), count(mistakes, "mistake")].filter(Boolean).join(" · ");
+    // A clean verdict names what it covers, when that isn't the whole game.
+    const checked = checkedPhases(a);
+    const clean = checked.length === PHASES.length ? "Game OK" : checked.length === 1 ? "Opening OK" : "OK so far";
+    const text = [count(blunders, "blunder"), count(mistakes, "mistake")].filter(Boolean).join(" · ");
     return `
       <button class="gm-row${g.id === lastOpened ? " gm-row--last" : ""}" type="button" role="listitem" data-game="${esc(g.id)}"${g.id === lastOpened ? ' aria-current="true"' : ""}>
         <span class="gm-res gm-res--${g.result}" title="${esc(RESULT_WORD[g.result])} · ${esc(g.resultRaw)}" aria-label="${esc(RESULT_WORD[g.result])}">${RESULT_GLYPH[g.result]}</span>
         <span class="gm-row__opp"><span class="grow__disc grow__disc--${g.myColor}" title="You played ${g.myColor === "w" ? "White" : "Black"}"></span>${esc(opp)}${oppElo ? ` <em>${oppElo}</em>` : ""}</span>
         <span class="gm-row__op">${esc(g.openingName)}</span>
         <span class="gm-row__end" title="How the game ended">${esc(endingText(g.moves, g.pgn, g.resultRaw))}</span>
-        <span class="gm-row__found${blunders ? " gm-row__found--bad" : ""}" title="Blunders and mistakes in the opening (the rest of the game isn't checked)">${a ? found || "Opening OK" : "Not analysed"}</span>
+        <span class="gm-row__found${blunders ? " gm-row__found--bad" : ""}" title="${a ? `Your blunders and mistakes. Checked: ${phaseList(checked)}` : "Not checked by the engine yet"}">${a ? text || clean : "Not analysed"}</span>
         <span class="gm-row__tc">${fmtTimeControl(g.timeControl)}</span>
         <span class="gm-row__date">${fmtDate(g.endTime)}</span>
       </button>`;
@@ -969,31 +1042,31 @@ export function mountGames(root: HTMLElement): () => void {
       movesEl.querySelector(".st-move--on")?.scrollIntoView({ block: "nearest" });
     };
 
-    // Review: what the engine found in the opening phase.
+    // Review: what the engine found, phase by phase.
     const reviewEl = page.body.querySelector<HTMLElement>("#gm-pane-review")!;
     if (!a) {
       reviewEl.innerHTML = `
         <p class="gm-empty">${queue.running ? "Analysis is running. This game is in the queue." : "This game hasn't been analysed yet."}</p>
         <div><button class="ui-btn" type="button" id="g-one">Analyse this game</button></div>`;
-      reviewEl.querySelector<HTMLButtonElement>("#g-one")!.onclick = async () => {
-        if (!account) return;
-        reviewEl.innerHTML = `<p class="gm-empty">Analysing…</p>`;
-        await analyzeGame(g);
-        await loadAccountData();
-        if (selected === gameId) void renderGame(gameId).then(() => setPaneRef?.("review"));
-      };
     } else {
-      reviewEl.innerHTML = `
+      const checked = checkedPhases(a);
+      const missing = PHASES.filter((p) => !checked.includes(p));
+      const section = (p: Phase) => {
+        const acpl = a.phaseAcpl ? a.phaseAcpl[p] : a.acpl;
+        const head = (right: string) => `
         <div class="tr-sol__head">
-          <span class="ui-label">Opening phase, first ${OPENING_PLIES / 2} moves</span>
-          <span class="ui-label" title="Average centipawn loss across your first ${OPENING_PLIES / 2} moves">ACPL ${a.acpl}</span>
-        </div>
+          <span class="ui-label">${PHASE_LABEL[p]}${p === "opening" ? `, first ${OPENING_PLIES / 2} moves` : ""}</span>
+          ${right}
+        </div>`;
+        if (acpl === undefined) return `${head("")}<p class="gm-empty">The game ended before this phase.</p>`;
+        const rows = real.map((m, i) => ({ m, i })).filter((x) => phaseOfMistake(x.m) === p);
+        return `${head(`<span class="ui-label" title="Average centipawn loss across your moves in this phase">ACPL ${acpl}</span>`)}
         ${
-          real.length === 0
-            ? `<p class="gm-empty">Nothing serious in the first ${OPENING_PLIES / 2} moves. A clean opening.</p>`
-            : `<ul class="gm-found">${real
+          rows.length === 0
+            ? `<p class="gm-empty">Nothing serious here.</p>`
+            : `<ul class="gm-found">${rows
                 .map(
-                  (m, i) => `
+                  ({ m, i }) => `
               <li class="gm-found__row">
                 <button class="gm-found__go" type="button" data-goto="${m.ply}">
                   <span class="gm-found__move">${esc(moveLabel(m.fenBefore, m.san))}<span class="gm-nag gm-nag--${m.severity}">${NAG[m.severity]}</span></span>
@@ -1005,6 +1078,12 @@ export function mountGames(root: HTMLElement): () => void {
                 )
                 .join("")}</ul>`
         }`;
+      };
+      reviewEl.innerHTML =
+        checked.map(section).join("") +
+        (missing.length
+          ? `<div class="gm-more"><button class="ui-btn" type="button" id="g-one">Check the ${phaseList(missing)} too</button></div>`
+          : "");
       reviewEl.querySelectorAll<HTMLButtonElement>("[data-goto]").forEach((b) => {
         b.onclick = () => goToGamePly(Number(b.dataset.goto));
       });
@@ -1030,6 +1109,27 @@ export function mountGames(root: HTMLElement): () => void {
         };
       });
     }
+
+    // One game on request: the whole of it, whatever the queue is set to check.
+    const one = reviewEl.querySelector<HTMLButtonElement>("#g-one");
+    if (one)
+      one.onclick = async () => {
+        one.disabled = true;
+        try {
+          await analyzeGame(g, undefined, {
+            phases: PHASES,
+            onPosition: (i, total) => (one.textContent = `Analysing… ${Math.round((i / total) * 100)}%`),
+          });
+        } catch (err) {
+          console.warn("analysis failed for", g.id, err);
+          one.disabled = false;
+          one.textContent = "Try again";
+          toast("The engine could not check this game.", "err");
+          return;
+        }
+        await loadAccountData();
+        if (!disposed && selected === gameId) void renderGame(gameId).then(() => setPaneRef?.("review"));
+      };
 
     setPaneRef = setPane;
     setPane(gamePane);

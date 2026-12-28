@@ -1,9 +1,13 @@
 // Chess Fundamentals: the app's own short lessons and practice positions on
-// basic topics (tactics, attacking the king, basic endgames).
+// basic topics (tactics, attacking the king, strategy, endgames, calculation).
 //
-// Every position here was made for this book and checked with Stockfish by
-// scripts/check_fundamentals.ts: each move you have to find is the only good
-// one, and each reply is the opponent's best. Run it after any edit.
+// The positions were made for this book, except those marked "Lichess puzzle":
+// they come from the Lichess puzzle database (https://database.lichess.org),
+// released into the public domain (CC0). Lessons and explanations are our own.
+//
+// All are checked with Stockfish by scripts/check_fundamentals.ts: each move
+// you have to find is the only good one, and each reply is the opponent's best.
+// Run it after any edit.
 
 import type { Chapter, Exercise, ReadingPart } from "../types.ts";
 
@@ -205,6 +209,157 @@ const tactics = chapter("fund-tactics", 1, "Tactics", [
     ],
   },
   {
+    id: "fund-discovered",
+    title: "Discovered attacks",
+    lesson: [
+      "A discovered attack happens when one piece moves out of the way and uncovers an attack by the piece behind it. Two things happen in one move, so the opponent often cannot answer both.",
+      "The piece that moves is free to do damage of its own. The strongest version is when it gives check: the opponent must deal with the check, and the uncovered piece then takes its target.",
+      "To find one, look for your queen, rook or bishop lined up with an enemy piece, with only one of your own pieces in between. Then ask where that piece can go with check.",
+    ],
+    exercises: [
+      {
+        // Lichess puzzle 0QjQl
+        id: "fund-discovered-1",
+        label: "Discovered attack 1",
+        prompt: "White to play and win the queen.",
+        fen: "2r2k1r/p4pp1/3qpb1p/1bppN3/5Q2/2P5/PPB2PPP/R4RK1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Ng6+"],
+        line: "Ng6+ fxg6 Qxd6+",
+        explanation:
+          "<p>1.Ng6+! The knight stands between the two queens, so it leaves with check and uncovers the attack on d6. 1...fxg6 2.Qxd6+ and White has won a queen for a knight.</p>" +
+          "<p>1.Nd3? also uncovers the queens, but without check. Black simply takes first: 1...Qxf4 2.Nxf4 Bxf1 and White loses a rook for a bishop.</p>",
+      },
+      {
+        // Lichess puzzle 6K4IR
+        id: "fund-discovered-2",
+        label: "Discovered attack 2",
+        prompt: "White to play and win the queen.",
+        fen: "1k2r3/pp4bp/8/2Pr4/6Q1/8/1P3PP1/1qBR1K2 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Bf4+"],
+        line: "Bf4+ Ka8 Rxb1",
+        explanation:
+          "<p>1.Bf4+! The bishop is the only piece between the white rook and the black queen. It moves away with check, and the rook on d1 attacks the queen. 1...Ka8 2.Rxb1 wins it.</p>" +
+          "<p>1.Rxd5? grabs a rook but gives away the bishop with check: 1...Qxc1+ 2.Rd1 Qh6 and it is Black who is winning.</p>",
+      },
+      {
+        // Lichess puzzle 4wKMX
+        id: "fund-discovered-3",
+        label: "Discovered attack 3",
+        prompt: "White to play and win the queen.",
+        fen: "r3kb2/1pp2p2/p3b2r/6pp/3qP1nP/2NB1P2/PPP3P1/R2QK2R w KQq - 0 1",
+        sideToMove: "w",
+        solution: ["Bb5+"],
+        line: "Bb5+ axb5 Qxd4",
+        explanation:
+          "<p>1.Bb5+! The two queens face each other on the d-file with only the bishop on d3 between them. The bishop goes with check, so Black has no time to take on d1. 1...axb5 2.Qxd4 and White has won the queen for a bishop.</p>" +
+          "<p>1.fxg4? wins a knight but misses the threat: 1...Bc5! and the queen is coming to f2.</p>",
+      },
+    ],
+  },
+  {
+    id: "fund-double-check",
+    title: "Double check",
+    lesson: [
+      "A double check is a discovered attack where both pieces give check at once. One capture or one block cannot stop two checks, so the king has to move.",
+      "That makes a double check very powerful. The checking pieces can even stand where they could normally be taken, because there is no time to take them.",
+      "When your rook, bishop or queen is lined up with the enemy king and your own piece stands in between, look for a move of that piece that gives check too.",
+    ],
+    exercises: [
+      {
+        // Lichess puzzle 0vV20
+        id: "fund-double-check-1",
+        label: "Double check 1",
+        prompt: "White to play and mate in two.",
+        fen: "6k1/pp5p/2b2rN1/2b5/3p4/6Q1/Pq3PP1/4R1K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Ne7+"],
+        line: "Ne7+ Kf7 Qg8#",
+        explanation:
+          "<p>1.Ne7+! The knight checks from e7 and uncovers the queen on the g-file: double check. The bishop could take the knight, but then the queen would still be giving check. 1...Kf7 2.Qg8# with the knight guarding g8. 1...Kh8 2.Qg8# is the same.</p>" +
+          "<p>1.Ne5+? is only a single check from the queen. After 1...Kh8 there is no mate, and Black is winning with the extra material.</p>",
+      },
+      {
+        // Lichess puzzle 1gTWY
+        id: "fund-double-check-2",
+        label: "Double check 2",
+        prompt: "Black to play and mate in two.",
+        fen: "1r5k/4qp1P/2p3p1/p5p1/Pr1Pp3/KP2P1Q1/2P2P2/1R1R4 b - - 0 1",
+        sideToMove: "b",
+        solution: ["Rxb3+"],
+        line: "Rxb3+ Ka2 Ra3#",
+        explanation:
+          "<p>1...Rxb3+! The rook checks along the 3rd rank and uncovers the queen on the diagonal from e7 to a3. The rook could be taken by a pawn or a rook, but not in a double check: the king must move. 2.Ka2 Ra3#, because the queen protects the rook.</p>" +
+          "<p>1...Rxa4+? 2.Kb2 lets the king slip away, and Black has nothing better than a draw.</p>",
+      },
+      {
+        // Lichess puzzle 10zfK
+        id: "fund-double-check-3",
+        label: "Double check 3",
+        prompt: "White to play and win a rook.",
+        fen: "8/p2rk2p/1p3pp1/4P3/2r5/6P1/P2R3P/4R1K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["exf6+"],
+        line: "exf6+ Kxf6 Rxd7",
+        explanation:
+          "<p>1.exf6+! Even a pawn can give a double check: the pawn attacks the king, and the rook on e1 checks along the open e-file. The king has to move, so it cannot keep protecting the rook on d7. 1...Kxf6 2.Rxd7 and White is a rook up.</p>" +
+          "<p>1.Rxd7+? takes too early. After 1...Kxd7 the rooks are swapped and the win is gone.</p>",
+      },
+    ],
+  },
+  {
+    id: "fund-windmill",
+    title: "The windmill",
+    lesson: [
+      "A windmill is a discovered check that repeats. A rook gives check, then moves away and uncovers a check from a bishop. While the king deals with that, the rook comes back with check, and it all starts again.",
+      "Every time the rook moves away it can take something, because the opponent must answer the check from the bishop. The king just steps back and forth between two squares while the pieces disappear.",
+      "Look for it when your bishop points at the enemy king's corner and your rook can check on the square next to the king, protected by the bishop. Do not stop too early: use each turn to take the most valuable thing, and leave the windmill only when you can win something big.",
+      "The most famous windmill is Torre against Lasker, Moscow 1925. Torre let his queen be taken, his rook then took two pawns and a bishop with one check after another, and at the end it won the queen back.",
+    ],
+    exercises: [
+      {
+        // Lichess puzzle 25YAS
+        id: "fund-windmill-1",
+        label: "Windmill 1",
+        prompt: "White to play. Use the windmill to win the queen.",
+        fen: "8/4R1pk/p1p3pp/7q/8/6P1/PBP2n1P/6K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Rxg7+"],
+        line: "Rxg7+ Kh8 Rxg6+ Kh7 Rg7+",
+        explanation:
+          "<p>1.Rxg7+! The bishop on b2 protects the rook. 1...Kh8 2.Rxg6+ The rook takes a second pawn and uncovers the bishop's check. 2...Kh7 3.Rg7+ and back again. 3...Kh8 4.Rg5+ This time the rook goes to attack the queen: 4...Kh7 5.Rxh5. Two pawns and a queen.</p>" +
+          "<p>1.Kxf2? takes the knight but lets the queen escape with check: 1...Qf5+ and Black is winning.</p>",
+      },
+      {
+        // Lichess puzzle 3tDb1
+        id: "fund-windmill-2",
+        label: "Windmill 2",
+        prompt: "Black to play. Start the windmill and win material with every turn.",
+        fen: "br6/3n2p1/5nk1/2b1p2p/6r1/P1N3PP/1PP1QP2/R1B2RK1 b - - 0 1",
+        sideToMove: "b",
+        solution: ["Rxg3+"],
+        line: "Rxg3+ Kh2 Rg2+ Kh1 Rxf2+",
+        explanation:
+          "<p>1...Rxg3+! The f2-pawn is pinned by the bishop on c5, so it cannot take the rook. 2.Kh2 Rg2+ The bishop on a8 protects the rook. 3.Kh1 Rxf2+ The second capture, with a check from the bishop. If 4.Kg1 the other bishop takes over: 4...Rxe2+ wins the queen with another discovered check. That makes three captures by one rook.</p>" +
+          "<p>1...Rh8? is too slow. After 2.Kh2 the rook on g4 is still attacked and White is winning.</p>",
+      },
+      {
+        // Lichess puzzle 6muLm
+        id: "fund-windmill-3",
+        label: "Windmill 3",
+        prompt: "Black to play. White's knight forks everything, but Black has a windmill.",
+        fen: "5r2/pb4kp/1p2N1p1/4q1r1/8/2P4Q/P4PP1/1R3RK1 b - - 0 1",
+        sideToMove: "b",
+        solution: ["Qxe6"],
+        line: "Qxe6 Qxe6 Rxg2+ Kh1 Rgxf2+ Kg1 Rg2+",
+        explanation:
+          "<p>1...Qxe6! gives up the queen to start the windmill. 2.Qxe6 Rxg2+ 3.Kh1 Rgxf2+ 4.Kg1 Rg2+ The rook has already taken two pawns. 5.Kh1 Re2+ The bishop checks, and the rook attacks the queen. 6.Kg1 Rxf1+ 7.Rxf1 Rxe6 and Black has won the queen back with a lot of extra material.</p>" +
+          "<p>1...Kg8? steps out of the check but loses a rook: 2.Nxg5.</p>",
+      },
+    ],
+  },
+  {
     id: "fund-overload",
     title: "Overloading",
     lesson: [
@@ -305,6 +460,7 @@ const tactics = chapter("fund-tactics", 1, "Tactics", [
       "Decoy: lure an enemy piece, often the king, onto a bad square, usually with a sacrifice.",
       "Then strike it there: a fork, a skewer or a mate that wasn't possible a moment ago.",
       "Look for the square where you would like the enemy king or queen to be, and ask if a sacrifice can force it there.",
+      "You may also hear the word attraction. It is nearly the same idea: a sacrifice pulls a piece, very often the king, onto a bad square.",
     ],
     exercises: [
       {
@@ -389,6 +545,106 @@ const tactics = chapter("fund-tactics", 1, "Tactics", [
         explanation:
           "<p>1.Bh6+! The rook on f6 is guarded only by the king. The bishop check pulls the king away: 1...Kxh6 2.Rxf6 and White wins a rook for a bishop. If the king steps back to g8 or h8 instead, White takes the whole rook.</p>" +
           "<p>1.Rxf6? Kxf6 is just a trade, and the position stays level.</p>",
+      },
+    ],
+  },
+  {
+    id: "fund-clearance",
+    title: "Clearance",
+    lesson: [
+      "Sometimes your own piece is in the way. A clearance move takes it off a square or a line that another of your pieces needs.",
+      "The move must come with tempo, usually a check or a capture, so that the opponent has no time to use the pause. Often the piece that gets out of the way is simply given up.",
+      "A useful question: \"What would I play if this piece of mine were not there?\" If the answer is mate or a big win, look for a forcing way to remove it.",
+    ],
+    exercises: [
+      {
+        // Lichess puzzle 6qVht
+        id: "fund-clearance-1",
+        label: "Clearance 1",
+        prompt: "White to play and mate in two.",
+        fen: "r2qr2k/2p2pRp/p1pb1PbQ/3p4/3P4/2N5/PPP2P2/2K5 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Rxh7+"],
+        line: "Rxh7+ Bxh7 Qg7#",
+        explanation:
+          "<p>The queen would give mate on g7, protected by the f6-pawn, but White's own rook is standing there. 1.Rxh7+! clears the square with check. 1...Bxh7 2.Qg7#, and 1...Kg8 2.Qg7# is no different.</p>" +
+          "<p>1.Rxg6? also leaves g7, but without check: 1...Bf4+ 2.Qxf4 fxg6 and the attack is over.</p>",
+      },
+      {
+        // Lichess puzzle 2Vgy8
+        id: "fund-clearance-2",
+        label: "Clearance 2",
+        prompt: "White to play and mate in two.",
+        fen: "r1bq1rk1/pp3pp1/1bn4p/4p1N1/4N2P/2PQ4/PP3PP1/R1B1K2R w KQ - 0 1",
+        sideToMove: "w",
+        solution: ["Nf6+"],
+        line: "Nf6+ Qxf6 Qh7#",
+        explanation:
+          "<p>The queen on d3 looks at h7, where the knight on g5 supports it, but the knight on e4 blocks the diagonal. 1.Nf6+! clears the line with check. 1...Qxf6 2.Qh7#, or 1...Kh8 2.Qh7#.</p>" +
+          "<p>1.Nd6? opens the diagonal without check, and Black closes it again at once: 1...e4.</p>",
+      },
+      {
+        // Lichess puzzle 35MX6
+        id: "fund-clearance-3",
+        label: "Clearance 3",
+        prompt: "White to play and win a piece.",
+        fen: "6k1/pr3pp1/RbN1p2p/1P1q4/Q7/7P/5PP1/6K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Rxb6"],
+        line: "Rxb6 axb6 Qa8+ Kh7 Qxb7",
+        explanation:
+          "<p>The white rook blocks its own queen on the a-file. 1.Rxb6! takes the bishop and clears the file. 1...axb6 2.Qa8+ Kh7 3.Qxb7 wins the rook back, and White is a piece up. If 1...Rxb6 2.Ne7+ forks the king and queen.</p>" +
+          "<p>1.Qa1? protects the rook but leaves the b5-pawn: 1...Qxb5 and Black attacks both the rook and the knight.</p>",
+      },
+    ],
+  },
+  {
+    id: "fund-interference",
+    title: "Interference",
+    lesson: [
+      "A queen, rook or bishop protects things along a line. Put a piece on that line and the protection is cut. This is called interference.",
+      "It works best when the piece you put in the way also makes a threat, most often against the queen that was doing the protecting. The queen has to move, and what it protected falls.",
+      "When a target is protected only from far away, look at the squares between the target and its defender. Can one of your pieces or pawns land there safely?",
+    ],
+    exercises: [
+      {
+        // Lichess puzzle 6rCIK
+        id: "fund-interference-1",
+        label: "Interference 1",
+        prompt: "Black to play. The white knight on g6 is protected by the queen. Win it.",
+        fen: "r1bq1r2/1p2bpk1/p1p1p1Np/8/3PQ3/4P3/PP3PPP/1BR2RK1 b - - 0 1",
+        sideToMove: "b",
+        solution: ["f5"],
+        line: "f5 Qf3 Kxg6",
+        explanation:
+          "<p>1...f5! The pawn cuts the diagonal between the white queen and the knight, and it attacks the queen as well. 2.Qf3 Kxg6 and Black is a piece up.</p>" +
+          "<p>1...fxg6? takes too early, while the queen is still looking at g6: 2.Qxg6+ Kh8 3.Qh7#.</p>",
+      },
+      {
+        // Lichess puzzle 3FXTN
+        id: "fund-interference-2",
+        label: "Interference 2",
+        prompt: "Black to play and win a piece.",
+        fen: "1k3b1r/ppp1p1p1/3rNn1q/1N3Q2/8/3P2Pp/PPP2P1P/R4RK1 b - - 0 1",
+        sideToMove: "b",
+        solution: ["Rd5"],
+        line: "Rd5 Qf3 Rxb5",
+        explanation:
+          "<p>1...Rd5! The queen on f5 protects the knight on b5 along the 5th rank. The rook steps in between, protected by the knight on f6, and attacks both the queen and the knight. 2.Qf3 Rxb5 wins a piece.</p>" +
+          "<p>1...Rxe6? 2.Qxe6 just loses a rook for a knight, and the other knight is safe on b5.</p>",
+      },
+      {
+        // Lichess puzzle 5izCF
+        id: "fund-interference-3",
+        label: "Interference 3",
+        prompt: "White to play and win a piece.",
+        fen: "r3r1k1/1pp1bppp/p1n1q3/4p3/4B1n1/2P1B1N1/PP3PPP/R1QR2K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Bf5"],
+        line: "Bf5 Qf6 Bxg4",
+        explanation:
+          "<p>1.Bf5! The black queen protects the knight on g4 along the diagonal from e6. The bishop lands in between, attacking the queen and the knight, and the knight on g3 protects it. 1...Qf6 2.Bxg4 and White has won a piece.</p>" +
+          "<p>1.h3? attacks the knight but gives it time to trade itself off: 1...Nxe3 and the game is level.</p>",
       },
     ],
   },
@@ -977,4 +1233,209 @@ const endgames = chapter("fund-endgames", 4, "Endgames", [
   },
 ]);
 
-export const fundamentalsChapters: Chapter[] = [tactics, attack, strategy, endgames];
+// ── Calculation ──────────────────────────────────────────────────────────
+
+const calculation = chapter("fund-calculation", 5, "Calculation", [
+  {
+    id: "fund-candidates",
+    title: "Checks, captures, threats",
+    lesson: [
+      "Good calculation starts with choosing what to calculate. The moves worth a look are called candidate moves. Pick two or three before you go deep into any of them.",
+      "To find them, go through the forcing moves in order: every check, every capture, every threat. They leave the opponent few replies, so they are the easiest to calculate and the most likely to win something.",
+      "Do not reject a check or a capture just because it loses a piece at first. Look one move further: what is my next check, capture or threat after that?",
+    ],
+    exercises: [
+      {
+        // Lichess puzzle 0rYtR
+        id: "fund-candidates-1",
+        label: "Candidate moves 1",
+        prompt: "White to play and win the queen. Look at the checks first, then for a threat.",
+        fen: "2krr3/pppn1ppp/8/8/2qPN3/4P3/P5PP/1R1Q1RK1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Nd6+"],
+        line: "Nd6+ cxd6 Rc1",
+        explanation:
+          "<p>White has one check, and it is the key. 1.Nd6+! forks the king and queen, so Black must take: 1...cxd6. Now the c-file is open, and the threat comes: 2.Rc1 pins the queen to the king. If 1...Kb8 2.Nxc4.</p>" +
+          "<p>1.Rc1? plays the threat first, while the c-file is still closed behind the queen: 1...Qe6 and she walks away.</p>",
+      },
+      {
+        // Lichess puzzle 3BR1A
+        id: "fund-candidates-2",
+        label: "Candidate moves 2",
+        prompt: "White to play and win the queen.",
+        fen: "3r1rk1/pp3pp1/2ppb2p/8/P3q3/1B1R2RP/1PQ2PP1/6K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Rxg7+"],
+        line: "Rxg7+ Kxg7 Rg3+",
+        explanation:
+          "<p>1.Rxg7+! A capture with check that seems to lose a rook. Look one move further: 1...Kxg7 2.Rg3+ is check again, and it uncovers the white queen's attack on e4. Black must answer the check and loses the queen.</p>" +
+          "<p>1.Rge3? makes a threat, but it is not forcing enough. The queen has a safe square: 1...Qf5.</p>",
+      },
+      {
+        // Lichess puzzle 1BMTp
+        id: "fund-candidates-3",
+        label: "Candidate moves 3",
+        prompt: "White to play and win material.",
+        fen: "2r2rk1/p3p1bp/1p4p1/3qPb2/3N4/4B2P/PP1Q2P1/R3R1K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Nxf5"],
+        line: "Nxf5 Qxd2 Nxe7+",
+        explanation:
+          "<p>1.Nxf5! takes a bishop and uncovers the queens. After 1...Qxd2 do not take back at once. Look at the checks: 2.Nxe7+ wins a pawn first. After 2...Kf7 3.Bxd2 White is a piece ahead, and if 3...Kxe7 4.Bb4+ hits the rook on f8 too.</p>" +
+          "<p>1.Qe2? moves the queen to safety and misses the capture: 1...Bxe5 and Black has won a pawn. In the main line, 1.Nxf5 Qxd2 2.Bxd2? Rxf5 also throws the piece away.</p>",
+      },
+    ],
+  },
+  {
+    id: "fund-calculate",
+    title: "Calculating a line",
+    lesson: [
+      "Once you have a candidate move, follow it: my move, the best reply, my next move. Keep going as long as there are checks, captures or big threats. Stop when the position is quiet.",
+      "Always look for the opponent's best reply, not the one you are hoping for. If there are two sensible replies, check both.",
+      "Each of these puzzles is three moves long. Try to see the whole line, and the final position, before you touch a piece.",
+    ],
+    exercises: [
+      {
+        // Lichess puzzle 56UHs
+        id: "fund-calculate-1",
+        label: "Calculating 1",
+        prompt: "White to play and win material. See all three moves first.",
+        fen: "r1b2rk1/pp4p1/2p1p2p/3nN3/3P2Pq/2P2Q1P/PP3P1K/R4R2 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Qxf8+"],
+        line: "Qxf8+ Kxf8 Ng6+ Kg8 Nxh4",
+        explanation:
+          "<p>1.Qxf8+! Kxf8 2.Ng6+ The point: the king was pulled onto f8, where the knight forks it with the queen on h4. 2...Kg8 3.Nxh4 and White has won a rook for nothing.</p>" +
+          "<p>1.Ng6? plays the fork in the wrong order: 1...Rxf3 2.Nxh4 Rf6 and it is Black who has the extra piece.</p>",
+      },
+      {
+        // Lichess puzzle 50TB6
+        id: "fund-calculate-2",
+        label: "Calculating 2",
+        prompt: "White to play and win material. See all three moves first.",
+        fen: "2r1q1k1/5Rbp/4p1p1/3pr3/6P1/2P2QNP/5RK1/8 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Rxg7+"],
+        line: "Rxg7+ Kxg7 Qf6+ Kg8 Qxe5",
+        explanation:
+          "<p>1.Rxg7+! removes the bishop that protects both f6 and e5. 1...Kxg7 2.Qf6+ forks the king and the rook on e5. 2...Kg8 3.Qxe5 and White has won a bishop and a rook for one rook: a piece up.</p>" +
+          "<p>1.Rf8+? is a check too, but it leads nowhere: 1...Qxf8 and White has lost a rook.</p>",
+      },
+      {
+        // Lichess puzzle 4PyHj
+        id: "fund-calculate-3",
+        label: "Calculating 3",
+        prompt: "White to play and win material. See all three moves first.",
+        fen: "1k1r4/p3q1pp/1pQ2p2/r7/8/3bP3/3N1PPP/1R1R2K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Rxb6+"],
+        line: "Rxb6+ axb6 Qxb6+ Ka8 Qxa5+",
+        explanation:
+          "<p>1.Rxb6+! axb6 2.Qxb6+ The king has lost its pawns, and the queen checks while attacking the rook on a5. 2...Ka8 3.Qxa5+ wins it back with another check, and Black's bare king will not survive.</p>" +
+          "<p>1.Rb3? attacks the bishop, but Black gets time to swap queens: 1...Qd6 and the attack is gone.</p>",
+      },
+    ],
+  },
+  {
+    id: "fund-evaluate",
+    title: "Judging the final position",
+    lesson: [
+      "A line is only as good as the position at the end of it. When the checks and captures run out, stop and ask who is better.",
+      "Count the material first. Count what each side has left on the board, not what was taken along the way. A quick guide: pawn 1, knight 3, bishop 3, rook 5, queen 9.",
+      "Then check two more things. Is my king safe? And does the opponent have a strong move that I stopped too early to see?",
+    ],
+    exercises: [
+      {
+        // Lichess puzzle 1MssA
+        id: "fund-evaluate-1",
+        label: "Final position 1",
+        prompt: "White to play. Find the line that ends with extra material.",
+        fen: "r2q1rk1/ppp1bppp/4b3/8/2Q2Bn1/2N2N2/PP3PPP/R3R1K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Rxe6"],
+        line: "Rxe6 fxe6 Qxe6+ Kh8 Qxg4",
+        explanation:
+          "<p>1.Rxe6! gives a rook for a bishop, but keep going: 1...fxe6 2.Qxe6+ checks the king and attacks the knight on g4. 2...Kh8 3.Qxg4. Now count: White gave a rook (5) and got a bishop, a knight and a pawn (7), and the white king is safe.</p>" +
+          "<p>1.Qxc7? wins a pawn for a moment, but 1...Qxc7 2.Bxc7 Rac8 brings Black's pieces to life, and the game is about level.</p>",
+      },
+      {
+        // Lichess puzzle 2ld5Z
+        id: "fund-evaluate-2",
+        label: "Final position 2",
+        prompt: "White to play. Find the line that ends with an extra piece.",
+        fen: "3r4/p3R2p/2p3pk/3n4/4N3/1BP4q/PP3P1P/R5K1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Rxh7+"],
+        line: "Rxh7+ Kxh7 Ng5+ Kh6 Nxh3",
+        explanation:
+          "<p>1.Rxh7+! Kxh7 2.Ng5+ forks the king and queen. 2...Kh6 3.Nxh3. Count what is left: White has a rook, bishop and knight, Black has a rook and knight. White is a clear piece ahead.</p>" +
+          "<p>1.Bxd5? Rxd5 swaps a pair of pieces and leaves the black queen on the board, close to White's king. The big chance is gone.</p>",
+      },
+      {
+        // Lichess puzzle 1jB8T
+        id: "fund-evaluate-3",
+        label: "Final position 3",
+        prompt: "Everything can be taken. Black to play and count to the end.",
+        fen: "r2q1rk1/pbp1npbp/1p4p1/2n5/4N3/2P1PNB1/PPQ1BPPP/3R1RK1 b - - 0 1",
+        sideToMove: "b",
+        solution: ["Bxe4"],
+        line: "Bxe4 Rxd8 Bxc2 Rxa8 Rxa8",
+        explanation:
+          "<p>1...Bxe4! ignores the attack on the queen, because the bishop attacks White's queen too. 2.Rxd8 Bxc2 3.Rxa8 Rxa8. Now count: the queens are gone, one pair of rooks is gone, and Black has four minor pieces against three. Black is a piece up.</p>" +
+          "<p>1...Nxe4? takes with the wrong piece. It does not attack the queen, so 2.Rxd8 simply wins Black's queen.</p>",
+      },
+    ],
+  },
+  {
+    id: "fund-blunder-check",
+    title: "Blunder prevention",
+    lesson: [
+      "Most games are lost by one bad move, not by a deep plan. A short check before every move prevents most of them.",
+      "Imagine your move has been played, then look at the board from the other side. What checks does the opponent have now? What captures? What threats?",
+      "This matters most when you are in check or under attack, because the first legal move you see is often not the safe one. List all the legal answers, then test each one.",
+    ],
+    exercises: [
+      {
+        // Lichess puzzle 6E8ld
+        id: "fund-blunder-check-1",
+        label: "Blunder check 1",
+        prompt: "You are in check. Find the only square that keeps the win.",
+        fen: "3r1rk1/pp3ppp/4p2P/4P1Q1/2pq4/5B2/P4KP1/R7 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Kg3"],
+        line: "Kg3 Qxe5+ Qxe5",
+        explanation:
+          "<p>White threatens mate on g7, so the king needs a square where Black has no useful check. 1.Kg3! leaves Black nothing better than 1...Qxe5+ and then 2.Qxe5 wins the queen.</p>" +
+          "<p>1.Kf1? looks just as good, but test Black's checks: 1...Qd3+ 2.Kg1 Qg6 and the queen has come back with tempo to guard g7.</p>",
+      },
+      {
+        // Lichess puzzle 6K9rN
+        id: "fund-blunder-check-2",
+        label: "Blunder check 2",
+        prompt: "You are in check. Where does the king escape the checks?",
+        fen: "8/k2bQ3/p3p2P/3pPq2/2pP4/2P5/P4KP1/8 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Kg1"],
+        line: "Kg1 Qb1+ Kh2",
+        explanation:
+          "<p>1.Kg1! Black has one more check, 1...Qb1+, and after 2.Kh2 the checks are over. White then takes the bishop on d7 with check or pushes the h-pawn.</p>" +
+          "<p>1.Ke3? walks into an endless series of checks: 1...Qe4+ 2.Kf2 Qf4+ and it is a draw. 1.Kg3? Qg6+ is a draw as well.</p>",
+      },
+      {
+        // Lichess puzzle 4og6A
+        id: "fund-blunder-check-3",
+        label: "Blunder check 3",
+        prompt: "White wants to mate on g7. Play it, but check Black's best check first.",
+        fen: "2r1r1k1/1bq2p2/p4Qp1/1p2n3/4p3/2P5/P1P3PP/1RB2RK1 w - - 0 1",
+        sideToMove: "w",
+        solution: ["Bh6"],
+        line: "Bh6 Qc5+ Kh1 Qf8 Bxf8",
+        explanation:
+          "<p>1.Bh6! threatens mate on g7. Before playing it, look at Black's checks: 1...Qc5+ 2.Kh1 and no useful check is left. Black can only give up the queen: 2...Qf8 3.Bxf8.</p>" +
+          "<p>1.Bf4? attacks the knight but allows that same check at a bad moment: 1...Qc5+ 2.Kh1 Ng4 and White's own queen is attacked. The attack is over.</p>",
+      },
+    ],
+  },
+]);
+
+export const fundamentalsChapters: Chapter[] = [tactics, attack, strategy, endgames, calculation];

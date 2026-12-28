@@ -16,8 +16,8 @@ Fair play: the app never runs an engine during your live games.
 
 ## Also in the app
 
-- Lessons and puzzles: short lessons on forks, pins, attacking the king and more, each followed by puzzles.
-- Your own games: bring in your chess.com games; the engine checks your openings in your browser.
+- Lessons and puzzles: short lessons on tactics, attacking the king, strategy, endgames and calculation, each followed by puzzles.
+- Your own games: bring in your chess.com games; the engine checks your openings, middlegames and endgames in your browser.
 - Study: lines, ideas and repertoires in chapters, with comments and variations; PGN import and export.
 - Analysis: a board with Stockfish.
 

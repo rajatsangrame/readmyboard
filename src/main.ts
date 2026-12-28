@@ -14,6 +14,7 @@ import {
   DEFAULT_BOOK_ID,
   type BookInfo,
 } from "./data/library";
+import { fmtDate } from "./games/ui";
 import type { Chapter, Section } from "./types";
 import { mountStudy } from "./study";
 import { mountTrainer } from "./trainer";
@@ -456,8 +457,8 @@ function continueRow(onlyBook?: string): string {
 const byline = (b: BookInfo) =>
   [b.author, [b.publisher, b.year].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
 
-/** Page header shared by the Library and a book's page. */
-function pageHead(crumbs: { label: string; href?: string }[]): string {
+/** Page header shared by the Library and a book's page; `right` goes in its right corner. */
+function pageHead(crumbs: { label: string; href?: string }[], right = ""): string {
   return `<header class="tp-head">
     <nav class="tp-crumb" aria-label="Breadcrumb">
       ${crumbs
@@ -468,6 +469,7 @@ function pageHead(crumbs: { label: string; href?: string }[]): string {
         )
         .join("")}
     </nav>
+    ${right}
   </header>`;
 }
 
@@ -475,10 +477,10 @@ function pageHead(crumbs: { label: string; href?: string }[]): string {
 function renderLibrary() {
   mainEl.classList.add("main--board");
   mainEl.innerHTML = `
-    ${pageHead([{ label: "Library" }])}
+    ${pageHead([{ label: "Library" }], updatedLabel())}
     <div class="lib-page">
       ${continueRow()}
-      <h1 class="lib-title">Library</h1>
+      <div class="lib-titlerow"><h1 class="lib-title">Library</h1>${updatedLabel()}</div>
       <p class="lib-sub">Pick a book to train its positions and study its games. Progress is saved on this device.</p>
       <div class="lib-list" role="list">
         ${library
@@ -503,6 +505,13 @@ function renderLibrary() {
       </div>
     </div>`;
   paintIcons();
+}
+
+/** "Updated 28 Dec 2026": the date of the latest commit, set at build time (next.config.ts).
+ * In the header's right corner; phones have no header, so there it sits beside the title. */
+function updatedLabel(): string {
+  const at = Date.parse(process.env.NEXT_PUBLIC_UPDATED ?? "");
+  return at ? `<span class="lib-updated">Updated ${esc(fmtDate(at))}</span>` : "";
 }
 
 // ── A book's page ────────────────────────────────────────────────────────

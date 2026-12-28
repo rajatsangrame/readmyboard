@@ -28,8 +28,8 @@ const External = () => (
 );
 
 const FEATURES: [string, string][] = [
-  ["Lessons and puzzles", "Short lessons on forks, pins, attacking the king and more, each followed by puzzles. A wrong move shows you why it fails."],
-  ["Your own games", "Bring in your chess.com games. The engine checks your openings in your browser and shows where they keep going wrong."],
+  ["Lessons and puzzles", "Short lessons on tactics, attacking the king, strategy, endgames and calculation, each followed by puzzles. A wrong move shows you why it fails."],
+  ["Your own games", "Bring in your chess.com games. The engine checks your openings, middlegames and endgames in your browser and shows where they go wrong."],
   ["Study", "Keep lines, ideas and repertoires in chapters and folders, with comments and variations. Import and export PGN to use them anywhere else, like Lichess."],
   ["Analysis", "A board with Stockfish. Set up any position, or see which of your games reached it."],
 ];
