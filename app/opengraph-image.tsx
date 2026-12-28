@@ -19,9 +19,9 @@ export default async function Image() {
       <div style={{ display: "flex", width: "100%", height: "100%", background: "#1b1a18", color: "#f2efe9" }}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flex: 1, padding: "0 56px 0 72px" }}>
           <div style={{ fontSize: 28, color: "#a8a29a", marginBottom: 28 }}>{APP_NAME}</div>
-          <div style={{ fontSize: 60, fontWeight: 700, lineHeight: 1.1, letterSpacing: -1 }}>Play online chess on your physical board.</div>
+          <div style={{ fontSize: 60, fontWeight: 700, lineHeight: 1.1, letterSpacing: -1 }}>Play Lichess on your physical board.</div>
           <div style={{ fontSize: 28, color: "#a8a29a", marginTop: 28, lineHeight: 1.35 }}>
-            Works with Lichess. A computer and a phone or webcam is all you need.
+            A computer and a phone or webcam is all you need.
           </div>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse draws plain <img> */}

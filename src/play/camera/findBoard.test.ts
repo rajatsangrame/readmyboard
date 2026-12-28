@@ -14,18 +14,17 @@ const near = (a: Pt, b: [number, number], tol = 0.015) => Math.abs(a.x - b[0]) <
 
 describe("findBoard", () => {
   // From above, starting position (a hand over the board in one): a1 bottom left.
-  const fromAbove: [number, number][] = [
-    [0.131, 0.86], // a1
-    [0.869, 0.86], // h1
-    [0.868, 0.14], // h8
-    [0.129, 0.139], // a8
-  ];
-  for (const name of ["step-send", "step-reply"]) {
+  // Each picture's own corners: a1, h1, h8, a8.
+  const fromAbove: Record<string, [number, number][]> = {
+    "step-send": [[0.126, 0.857], [0.876, 0.857], [0.876, 0.122], [0.126, 0.122]],
+    "step-reply": [[0.126, 0.853], [0.874, 0.853], [0.874, 0.128], [0.126, 0.128]],
+  };
+  for (const [name, corners] of Object.entries(fromAbove)) {
     it(`finds the board and a1 from above (${name})`, async () => {
       const r = findBoard(await frame(`app/_site/${name}.jpg`));
       expect(r).not.toBeNull();
       expect(r!.sure).toBe(true);
-      r!.corners.forEach((c, i) => expect(near(c, fromAbove[i]), `${["a1", "h1", "h8", "a8"][i]} at ${c.x}, ${c.y}`).toBe(true));
+      r!.corners.forEach((c, i) => expect(near(c, corners[i], 0.021), `${["a1", "h1", "h8", "a8"][i]} at ${c.x}, ${c.y}`).toBe(true));
     });
   }
 

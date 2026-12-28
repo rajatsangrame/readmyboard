@@ -89,8 +89,8 @@ export function Landing() {
       <main id="top">
         <section className="lp-wrap lp-hero">
           <div>
-            <p className="lp-lbl lp-lbl--lead">Works with Lichess</p>
-            <h1 className="lp-h1">Play online chess on your physical board.</h1>
+            <p className="lp-lbl lp-lbl--lead">No special board needed</p>
+            <h1 className="lp-h1">Play Lichess on your physical board.</h1>
             <p className="lp-lede">
               All you need is a computer and a phone or webcam. <strong className="lp-name">{APP_NAME_SHORT}</strong> watches an ordinary set, sends your moves
               to Lichess, and reads your opponent&apos;s replies out loud.
