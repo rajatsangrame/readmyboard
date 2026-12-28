@@ -76,8 +76,10 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
 
 export interface AcceptOptions {
   title: string;
-  body: string;
+  body?: string;
   points: string[];
+  /** A last line, in bold, under the points. */
+  closing?: string;
   accept: string;
   iconName?: string;
 }
@@ -96,10 +98,11 @@ export function acceptDialog(opts: AcceptOptions): { accepted: Promise<boolean>;
         <span class="dlg__icon">${icon(opts.iconName ?? "circle-alert")}</span>
         <div>
           <h2 class="dlg__title">${esc(opts.title)}</h2>
-          <p class="dlg__body">${esc(opts.body)}</p>
+          ${opts.body ? `<p class="dlg__body">${esc(opts.body)}</p>` : ""}
         </div>
       </div>
       <ul class="dlg__points">${opts.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+      ${opts.closing ? `<p class="dlg__closing">${esc(opts.closing)}</p>` : ""}
       <div class="dlg__foot">
         <button type="button" class="btn btn--primary" data-act="ok">${esc(opts.accept)}</button>
       </div>

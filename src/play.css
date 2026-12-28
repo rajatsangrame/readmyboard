@@ -1240,7 +1240,30 @@
   text-decoration: none;
 }
 
-/* ── Focus mode (during a game) ──────────────────────────────────────────
+/* Focus mode's quick starts, in the same box as the result. */
+.pl-quick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+}
+.pl-banner__rating + .pl-quick {
+  margin-top: var(--sp-3);
+}
+.pl-quick__who {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.pl-quick .pl-ng__times {
+  width: 100%;
+  box-sizing: border-box;
+}
+.pl-quick .pl-ng__opt {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Focus mode (at the table, and during a game) ──────────────────────────────────────────
    Only the board, clocks, moves and the camera: no sidebar, header, camera
    settings or speech settings. Also a clean picture to stream. A small mark
    names the site; "Exit focus" (or Esc / F) brings everything back. */

@@ -72,25 +72,26 @@ type Starting =
   | { kind: "seek"; text: string; abort: AbortController }
   | { kind: "friend"; text: string; id?: string };
 
-type Mode = "setup" | "lobby" | "game";
+/** "table": focus mode before a game, laid out as the game will be, with quick starts. */
+type Mode = "setup" | "lobby" | "table" | "game";
 
 /**
  * Shown once, the first time "Find opponent" is clicked (not for the computer
- * or a friend): the camera and voice can get a move wrong, and a wrong move is
- * played on Lichess. Only "I accept" closes it. Resolves true once accepted.
+ * or a friend): quick tips on the camera and on how moves are sent. Only
+ * "Got it" closes it. Resolves true once accepted.
  */
 function showDisclaimer(onDispose: (dispose: () => void) => void): Promise<boolean> {
   if (localStorage.getItem(DISCLAIMER_KEY) === "1") return Promise.resolve(true);
   const d = acceptDialog({
-    title: "Before your first game",
-    body: "The camera reads moves reliably on a good setup, but now and then it can misread one, depending on your camera, lighting and board.",
+    title: "A few quick tips",
     points: [
-      "Follow the camera tips and set the four corners carefully.",
-      "Each move waits a moment before it's sent, so you can cancel one that was read wrong.",
-      "New to it? Play the computer first to get used to it before rated games.",
-      "You're responsible for the games you play here, including their results.",
+      "Camera accuracy may vary depending on lighting, camera quality and board visibility.",
+      "Align all four board corners and follow the camera tips.",
+      "Choose between Delayed mode (with the option to cancel moves) or Instant mode.",
+      "New here? Try playing against the computer first!",
     ],
-    accept: "I accept",
+    closing: "Enjoy the game!",
+    accept: "Got it",
     iconName: "lightbulb",
   });
   onDispose(d.dispose);
@@ -116,6 +117,8 @@ export function mountPlayArea(root: HTMLElement): () => void {
    * to stream. Remembered, so the next game opens the same way.
    */
   let focus = localStorage.getItem(FOCUS_KEY) === "1";
+  /** Focus mode opened from the lobby: the table waits for a game. Not remembered. */
+  let table = false;
   let newGame = loadNewGame();
   let lobbyTab: LobbyTab = (LOBBY_TABS.find((t) => t.id === localStorage.getItem(LOBBY_TAB_KEY))?.id ?? "new");
   // "Play the computer" on the home page: open New game with the computer
@@ -183,9 +186,14 @@ export function mountPlayArea(root: HTMLElement): () => void {
   const plEl = root.querySelector<HTMLElement>(".pl")!;
   root.querySelector<HTMLButtonElement>("#pl-focus-exit")!.addEventListener("click", () => setFocus(false));
 
-  /** Focus mode shows only in a game; the page outside Play (the sidebar) follows it too. */
+  /** Focus mode shows only at the table or in a game; the page outside Play (the sidebar) follows it too. */
+  function focusShown(): boolean {
+    const m = mode();
+    return m === "table" || (focus && m === "game");
+  }
+
   function applyFocus() {
-    const on = focus && mode() === "game";
+    const on = focusShown();
     plEl.classList.toggle("pl--focus", on);
     document.documentElement.classList.toggle("focus-mode", on);
     camReader?.setZoom(on);
@@ -194,6 +202,8 @@ export function mountPlayArea(root: HTMLElement): () => void {
   function setFocus(on: boolean) {
     focus = on;
     localStorage.setItem(FOCUS_KEY, on ? "1" : "0");
+    table = on && !ctl.game;
+    render(); // the quick starts show only in focus mode
     applyFocus();
     if (on) toast("Focus mode: press Esc or F to leave.");
     else headEl.querySelector<HTMLButtonElement>("#pl-focus")?.focus({ preventScroll: true });
@@ -214,7 +224,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
   function mode(): Mode {
     if (ctl.conn === "signed-out") return "setup";
     if (ctl.conn === "error" && !ctl.account) return "setup";
-    return ctl.game ? "game" : "lobby";
+    return ctl.game ? "game" : table ? "table" : "lobby";
   }
 
   // ── Head: where you are, connection, speech, menu ──────────────────
@@ -245,7 +255,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
             : ""
         }
         ${
-          m === "game"
+          m !== "setup"
             ? `<button class="ui-btn ui-btn--ghost" type="button" id="pl-focus" title="Only the board, clocks, moves and camera (F)">${icon("maximize")}<span>Focus</span></button>`
             : ""
         }
@@ -295,27 +305,35 @@ export function mountPlayArea(root: HTMLElement): () => void {
     const m = mode();
     const id = ctl.game?.id ?? null;
     if (!shown || shown.mode !== m || shown.gameId !== id) {
+      // From one game to the next (or from the waiting table to a game), the
+      // table stays as it is: no flicker, and the camera keeps running.
+      const keep = (m === "game" || m === "table") && (shown?.mode === "game" || shown?.mode === "table") && !!board;
       shown = { mode: m, gameId: id };
+      if (m === "game") table = false;
       if (m === "game" && starting.kind !== "idle") {
         // The game we were starting (or another) has begun: stop looking.
         if (starting.kind === "seek") starting.abort.abort();
         starting = { kind: "idle" };
       }
-      // The camera test lives in the lobby: let go of the camera when leaving it.
-      disposeCam?.();
-      disposeCam = null;
-      camReader = null;
-      board?.destroy();
-      board = null;
-      destroyPreview();
-      recent = { asked: false };
-      if (m === "setup") renderSetup();
-      else if (m === "lobby") renderLobby();
-      else renderGameShell();
+      if (keep) resetTable();
+      else {
+        // The camera test lives in the lobby: let go of the camera when leaving it.
+        disposeCam?.();
+        disposeCam = null;
+        camReader = null;
+        board?.destroy();
+        board = null;
+        destroyPreview();
+        recent = { asked: false };
+        if (m === "setup") renderSetup();
+        else if (m === "lobby") renderLobby();
+        else renderGameShell();
+      }
       renderHead();
       applyFocus();
     }
     if (m === "lobby") updateLobby();
+    if (m === "table") updateTable();
     if (m === "game") updateGame();
   }
 
@@ -792,7 +810,15 @@ export function mountPlayArea(root: HTMLElement): () => void {
     localStorage.setItem(NEW_GAME_KEY, JSON.stringify(newGame));
   }
 
+  /** Shows where starting a game has got to, in the lobby or on the table. */
+  function startingChanged() {
+    renderNewGame();
+    if (mode() === "table") updateTable();
+    else if (mode() === "game") updateGame();
+  }
+
   async function startGame() {
+    if (starting.kind !== "idle") return;
     const ng = newGame;
     if (ng.kind === "seek" && !(await showDisclaimer((d) => (closeDisclaimer = d)))) return;
     startError = null;
@@ -800,22 +826,22 @@ export function mountPlayArea(root: HTMLElement): () => void {
     try {
       if (ng.kind === "ai") {
         starting = { kind: "ai", text: `Starting a game against the computer (level ${ng.level})…` };
-        renderNewGame();
+        startingChanged();
         await api.challengeAi({ ...opts, level: ng.level });
         // The game arrives on the event stream in a moment.
       } else if (ng.kind === "friend") {
         if (!ng.friend) throw new Error("Type your friend's Lichess name.");
         starting = { kind: "friend", text: `Challenging ${ng.friend}…` };
-        renderNewGame();
+        startingChanged();
         const r = await api.challengeUser(ng.friend, opts);
         const id = r.challenge?.id ?? r.id;
         starting = { kind: "friend", id, text: `Waiting for ${ng.friend} to accept on lichess.org…` };
-        renderNewGame();
+        startingChanged();
         return;
       } else {
         const abort = new AbortController();
         starting = { kind: "seek", abort, text: `Looking for an opponent (${ng.minutes}+${ng.increment}, ${ng.rated ? "rated" : "casual"})…` };
-        renderNewGame();
+        startingChanged();
         await api.seek(opts, abort.signal);
       }
     } catch (err) {
@@ -830,7 +856,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
       };
     }
     starting = { kind: "idle" };
-    renderNewGame();
+    startingChanged();
   }
 
   async function stopStarting() {
@@ -838,17 +864,97 @@ export function mountPlayArea(root: HTMLElement): () => void {
     starting = { kind: "idle" };
     if (s.kind === "seek") s.abort.abort();
     if (s.kind === "friend" && s.id) await api.cancelChallenge(s.id).catch(() => undefined);
-    renderNewGame();
+    startingChanged();
+  }
+
+  /**
+   * Focus mode's quick starts: one click on a time starts a game, against the
+   * opponent last chosen on the Play page. While one is being started, how far
+   * it has got and Cancel (out of focus mode too, so a search can be stopped).
+   */
+  function quickHtml(): string {
+    const ng = newGame;
+    if (starting.kind !== "idle")
+      return `<div class="pl-quick">
+        <p class="pl-cam__status">${icon("loader-circle")} ${esc(starting.text)}</p>
+        <button class="ui-btn" type="button" id="pl-quick-stop">${icon("x")}<span>Cancel</span></button>
+      </div>`;
+    if (!focusShown()) return "";
+    const who =
+      ng.kind === "ai"
+        ? `Computer, level ${ng.level}`
+        : `${ng.kind === "seek" ? "Find opponent" : `Challenge ${ng.friend || "a friend"}`}, ${ng.rated ? "rated" : "casual"}`;
+    return `<div class="pl-quick">
+      <span class="pl-quick__who">New game · ${esc(who)}</span>
+      <div class="pl-ng__times" role="group" aria-label="Start a new game">
+        ${timesFor(ng.kind)
+          .map(([m, i]) => `<button class="pl-ng__opt" type="button" data-quick="${m}+${i}" aria-label="Start a ${m} + ${i} game">${m} + ${i}</button>`)
+          .join("")}
+      </div>
+      ${startError ? `<p class="pl-error">${icon("circle-alert")} ${esc(startError.text)}${startError.relogin ? ` <button class="ui-btn" type="button" id="pl-quick-relogin">Log in again</button>` : ""}</p>` : ""}
+    </div>`;
+  }
+
+  function wireQuick(el: HTMLElement) {
+    el.querySelectorAll<HTMLButtonElement>("[data-quick]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const [minutes, increment] = b.dataset.quick!.split("+").map(Number);
+        saveNewGame({ minutes, increment });
+        void startGame();
+      }),
+    );
+    el.querySelector("#pl-quick-stop")?.addEventListener("click", () => void stopStarting());
+    el.querySelector("#pl-quick-relogin")?.addEventListener("click", () => void startLogin());
+  }
+
+  /** To the Play page, on its New game tab. */
+  function backToPlay() {
+    lobbyTab = "new";
+    localStorage.setItem(LOBBY_TAB_KEY, lobbyTab);
+    table = false;
+    if (ctl.game) ctl.dismiss();
+    else render();
+  }
+
+  /** Focus mode with no game yet: the start position, both clocks and the quick starts. */
+  function updateTable() {
+    renderNotices();
+    const ng = newGame;
+    const mine: Color = ng.color === "black" ? "black" : "white";
+    const opp = ng.kind === "ai" ? `Stockfish level ${ng.level}` : ng.kind === "friend" && ng.friend ? ng.friend : "Your opponent";
+    for (const [sel, name, color] of [
+      ["#pl-clock-opp", opp, other(mine)],
+      ["#pl-clock-me", ctl.account?.username ?? "You", mine],
+    ] as const) {
+      // A random colour isn't known yet: no swatch.
+      const swatch = ng.color === "random" ? "" : `<span class="pl-swatch pl-swatch--${color}"></span>`;
+      $(sel)!.innerHTML = `<span class="pl-clock__who">${swatch}<span class="pl-clock__id"><span class="pl-clock__name">${esc(name)}</span></span></span><span class="pl-clock__time">${ng.minutes}:00</span>`;
+    }
+    const banner = $("#pl-banner")!;
+    banner.className = "pl-banner pl-banner--over";
+    banner.innerHTML = `${quickHtml()}
+      <span class="pl-banner__btns"><button class="ui-btn" type="button" id="pl-new-game">${icon("chevron-left")}<span>Back to Play</span></button></span>`;
+    wireQuick(banner);
+    banner.querySelector("#pl-new-game")!.addEventListener("click", backToPlay);
+    $("#pl-moves")!.innerHTML = `<span class="pl-mv-empty">No moves yet</span>`;
+    board?.set({ fen: new Chess().fen(), turn: "white", orientation: mine, lastMove: null, inCheck: false, movable: null, premove: null });
+    camReader?.sync();
+    repaint(bodyEl);
+  }
+
+  /** Lichess's messages above the page, with their buttons. */
+  function renderNotices() {
+    const n = $("#pl-notices")!;
+    n.innerHTML = noticeHtml();
+    n.querySelector<HTMLButtonElement>("#pl-retry")?.addEventListener("click", () => restart());
+    n.querySelector<HTMLButtonElement>("[data-relogin]")?.addEventListener("click", () => void startLogin());
   }
 
   function updateLobby() {
     const conn = headEl.querySelector<HTMLElement>("#pl-conn");
     if (conn) conn.innerHTML = statusLine();
-    const n = $("#pl-notices")!;
-    n.innerHTML = noticeHtml();
-    n.querySelector<HTMLButtonElement>("#pl-retry")?.addEventListener("click", () => restart());
-    n.querySelector<HTMLButtonElement>("[data-relogin]")?.addEventListener("click", () => void startLogin());
-    repaint(n);
+    renderNotices();
+    repaint($("#pl-notices")!);
     renderReady();
     loadRecent();
   }
@@ -893,13 +999,34 @@ export function mountPlayArea(root: HTMLElement): () => void {
     applyBoardVisibility();
     mountGameCamera();
     renderSpeechSettings();
+    resetMoves();
+    repaint(bodyEl);
+  }
 
+  /** Nothing drawn yet of the game about to be shown. */
+  function resetMoves() {
     movesShown = 0;
     movesPinned = true;
     viewPly = null;
     wasLive = false;
     positions = null;
-    repaint(bodyEl);
+    dropped = null;
+  }
+
+  /** Another game on the table already on screen: the camera follows it from its start. */
+  function resetTable() {
+    resetMoves();
+    camReader?.setBoard(cameraStart());
+  }
+
+  /**
+   * What the real board is taken to show: the game as it stands now — except
+   * at the very start as Black, when the board is (being) set up at the
+   * starting position, and White's first move is still to be copied.
+   */
+  function cameraStart(): string[] {
+    const g = ctl.game;
+    return !g || (g.sans.length === 1 && g.myColor === "black") ? [] : g.sans;
   }
 
   /**
@@ -908,8 +1035,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
    * engine here — Lichess fair play.
    */
   function mountGameCamera() {
-    const g = ctl.game;
-    if (!g || !CameraReader.supported()) {
+    if (!CameraReader.supported()) {
       // No camera here: no column, and the board takes the room. Speech
       // settings go back under the moves.
       const more = $("#pl-more");
@@ -923,7 +1049,9 @@ export function mountPlayArea(root: HTMLElement): () => void {
       picture: $("#plc-picture")!,
       panel: $("#plc-panel")!,
       live: {
-        myColor: g.myColor === "white" ? "w" : "b",
+        // Asked each time: the reader stays on from one game to the next.
+        myColor: () => (ctl.game?.myColor === "black" ? "b" : "w"),
+        waiting: () => !ctl.game,
         moves: () => ctl.game?.sans ?? [],
         active: () => !!ctl.game && !isOver(ctl.game.status),
         send: async (san) => {
@@ -936,10 +1064,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
         },
       },
     });
-    // The real board is taken to show the game as it stands now — except at
-    // the very start as Black: the board is (being) set up at the starting
-    // position, and White's first move is still to be copied.
-    reader.setBoard(g.sans.length === 1 && g.myColor === "black" ? [] : g.sans);
+    reader.setBoard(cameraStart());
     camReader = reader;
     disposeCam = () => reader.destroy();
   }
@@ -1059,10 +1184,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
     if (!g) return;
     const conn = headEl.querySelector<HTMLElement>("#pl-conn");
     if (conn) conn.innerHTML = statusLine();
-    const n = $("#pl-notices")!;
-    n.innerHTML = noticeHtml();
-    n.querySelector<HTMLButtonElement>("#pl-retry")?.addEventListener("click", () => restart());
-    n.querySelector<HTMLButtonElement>("[data-relogin]")?.addEventListener("click", () => void startLogin());
+    renderNotices();
 
     const live = g.status === "started";
     for (const [sel, color] of [
@@ -1082,11 +1204,13 @@ export function mountPlayArea(root: HTMLElement): () => void {
       banner.className = "pl-banner pl-banner--over";
       banner.innerHTML = `<b>${esc(r.headline)}</b>${r.detail ? ` · ${esc(r.detail)}` : ""}
         <span class="pl-banner__rating">${esc(ratingLine(g))}</span>
+        ${quickHtml()}
         <span class="pl-banner__btns"><button class="ui-btn ui-btn--primary" type="button" id="pl-new-game">${icon("chevron-left")}<span>Back to Play</span></button>${
           g.sans.length > 1
             ? `<a class="ui-btn" href="/analysis" id="pl-analyse" title="Open the game on the Analysis board: accuracy and blunders">${icon("search")}<span>Analyse</span></a>`
             : ""
         }</span>`;
+      wireQuick(banner);
     } else if (g.drawOffer === opp) {
       banner.className = "pl-banner pl-banner--offer";
       banner.innerHTML = `${icon("handshake")} <b>Your opponent offers a draw</b>
@@ -1188,11 +1312,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
     });
     on("#pl-abort", () => void ctl.abort());
     // Back to the Play page, on its New game tab: the game is over.
-    on("#pl-new-game", () => {
-      lobbyTab = "new";
-      localStorage.setItem(LOBBY_TAB_KEY, lobbyTab);
-      ctl.dismiss();
-    });
+    on("#pl-new-game", backToPlay);
     on("#pl-claim", () => void ctl.claimVictory());
     // The link then opens /analysis: the game goes there first, seen from your side.
     on("#pl-analyse", () => openInAnalysis(gamePgn(g), g.myColor));
@@ -1312,16 +1432,17 @@ export function mountPlayArea(root: HTMLElement): () => void {
 
   /** ← → Home End, as on Lichess, when not typing somewhere. */
   const onNavKey = (e: KeyboardEvent) => {
-    if (mode() !== "game" || !ctl.game) return;
+    if (mode() === "setup") return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target as HTMLElement | null;
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t?.isContentEditable) return;
     if (document.querySelector("dialog[open]")) return;
-    if (e.key === "f" || e.key === "F" || (e.key === "Escape" && focus)) {
+    if (e.key === "f" || e.key === "F" || (e.key === "Escape" && focusShown())) {
       e.preventDefault();
-      setFocus(e.key === "Escape" ? false : !focus);
+      setFocus(e.key === "Escape" ? false : !focusShown());
       return;
     }
+    if (!ctl.game) return;
     const at = viewPly ?? ctl.game.sans.length - 1;
     const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: -1, End: Infinity }[e.key];
     if (to === undefined) return;

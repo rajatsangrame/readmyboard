@@ -104,8 +104,10 @@ export interface Seen {
 }
 
 export interface LiveLink {
-  /** Your colour. */
-  myColor: "w" | "b";
+  /** Your colour (it can change from one game to the next). */
+  myColor: () => "w" | "b";
+  /** No game yet: the table is waiting for one to start. */
+  waiting?: () => boolean;
   /** The game's moves so far, as Lichess has them (SAN). */
   moves: () => string[];
   /** The game is still going (otherwise nothing is read). */
@@ -606,7 +608,7 @@ export class CameraReader {
       return this.renderPanel();
     }
 
-    if (live && this.board.turn() !== live.myColor) {
+    if (live && this.board.turn() !== live.myColor()) {
       // In step with Lichess and it's the opponent's turn: nothing of yours to read.
       if (r.kind === "move") {
         this.unclear = `Waiting for your opponent's move on Lichess — your board shows ${r.san}. Put it back.`;
@@ -674,7 +676,7 @@ export class CameraReader {
     const fen = this.board.fen();
     const mid = new Chess(fen);
     for (const m of pend) mid.move(m);
-    if (mid.turn() !== live.myColor) return false;
+    if (mid.turn() !== live.myColor()) return false;
     const r = inferAfter(fen, pend, changes, lean);
     if (r.kind === "none") return false;
     if (r.kind === "ambiguous") {
@@ -1554,13 +1556,16 @@ export class CameraReader {
     const pend = this.pending();
     const turnText = () => {
       if (!live) return `Watching. ${this.board.turn() === "w" ? "White" : "Black"} to move — play it on the board.`;
-      if (!live.active()) return "The game is over.";
       if (pend === null) return "";
-      if (pend.length) return `Copy ${pend[0]} onto your board${this.board.turn() === live.myColor ? " (the move you made on screen)" : " — your opponent's move"}.`;
-      return this.board.turn() === live.myColor ? "Your move — play it on the board." : "Waiting for your opponent…";
+      if (pend.length) return `Copy ${pend[0]} onto your board${this.board.turn() === live.myColor() ? " (the move you made on screen)" : " — your opponent's move"}.`;
+      return this.board.turn() === live.myColor() ? "Your move — play it on the board." : "Waiting for your opponent…";
     };
     const status =
-      this.phase !== "watching"
+      live && !live.active()
+        ? live.waiting?.()
+          ? "Set up the pieces. The camera starts reading when the game starts."
+          : "The game is over."
+        : this.phase !== "watching"
         ? this.full
           ? "Set up the starting position, then exit full screen to start watching."
           : "Set up the starting position, then start watching."

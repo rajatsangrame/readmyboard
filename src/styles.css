@@ -3761,7 +3761,7 @@ cg-board square.last-move {
   }
 }
 
-/* One-time notice (Play's disclaimer): the points under the heading. */
+/* One-time notice (Play's first-game tips): the points under the heading. */
 .dlg__points {
   display: flex;
   flex-direction: column;
@@ -3774,4 +3774,13 @@ cg-board square.last-move {
   line-height: var(--lh-body);
   color: var(--sub);
   text-wrap: pretty;
+}
+.dlg__closing {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+/* No text under the title: centre it on the icon. */
+.dlg--accept .dlg__head:not(:has(.dlg__body)) {
+  align-items: center;
 }
