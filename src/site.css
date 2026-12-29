@@ -229,6 +229,22 @@
   margin: 8px 0 0;
   color: var(--text-3);
 }
+/* About: the coach profile, a quiet link under the name. */
+.lp-coach {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.lp-coach svg {
+  width: 14px;
+  height: 14px;
+}
+.lp-coach:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
 /* Camera tips: one quiet row under the steps. */
 .lp-tips {
   display: grid;
@@ -316,6 +332,10 @@
 }
 .lp-prose {
   max-width: 640px;
+}
+/* The band has its own space below: the last line adds none. */
+.lp-prose > .lp-p2:last-child {
+  margin-bottom: 0;
 }
 .lp-rows {
   border-top: 1px solid var(--line);

@@ -5,6 +5,7 @@
 // same app is a migration hazard for no benefit.
 
 import { LOCAL_OWNER, STORES, openDb, putAll, tx, wrap } from "../games/db";
+import { EXAMPLE_CHAPTER, EXAMPLE_FOLDER, EXAMPLE_PGN } from "./example";
 import { chapterFromSans, chapterToPgn, START_FEN } from "./tree";
 
 export interface Folder {
@@ -318,4 +319,48 @@ export async function migrateLegacySaved(): Promise<number> {
     /* ignore */
   }
   return rows.length;
+}
+
+// ── The first visit ──────────────────────────────────────────────────────
+
+const EXAMPLE_KEY = "mcs.study.example";
+
+/**
+ * Gives an empty Study its example folder and chapter, once: someone who
+ * deletes them doesn't get them back, and a Study with anything in it is left
+ * as it is. Fixed ids, so two tabs opening at once can't add it twice.
+ */
+export async function addExampleOnce(): Promise<void> {
+  try {
+    if (localStorage.getItem(EXAMPLE_KEY) === "1") return;
+    // Marked first: without storage to remember it, it would keep coming back.
+    localStorage.setItem(EXAMPLE_KEY, "1");
+  } catch {
+    return;
+  }
+  const [folders, chapters] = await Promise.all([listFolders(), listChapters()]);
+  if (folders.length || chapters.length) return;
+
+  const now = Date.now();
+  const folder: Folder = {
+    id: "fld_example",
+    name: EXAMPLE_FOLDER,
+    parentId: null,
+    createdAt: now,
+    owner: LOCAL_OWNER,
+  };
+  const chapter: StudyChapter = {
+    id: "ch_example",
+    folderId: folder.id,
+    name: EXAMPLE_CHAPTER,
+    pgn: EXAMPLE_PGN,
+    startFen: START_FEN,
+    orientation: "white",
+    locked: true,
+    createdAt: now,
+    updatedAt: now,
+    owner: LOCAL_OWNER,
+  };
+  await putAll(STORES.folders, [folder]);
+  await putAll(STORES.chapters, [chapter]);
 }

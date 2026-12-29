@@ -52,6 +52,7 @@ import { playMoveSound } from "../sound";
 import type { Key } from "chessground/types";
 import {
   chapterFromSans,
+  chapterToPgn,
   fenAt,
   lastMoveAt,
   mainlineEnd,
@@ -64,6 +65,8 @@ import {
 import { renderOpenings } from "./openingsView";
 import { saveLineToStudy } from "../study/save";
 import { indexGames } from "./positions";
+import { lichessAnalysisUrl } from "../analysis/lichess";
+import { chapterOfGame, handToNewTab, NEW_BOARD_URL } from "../analysis/view";
 
 const ACTIVE_KEY = "mcs.games.active";
 /** This tab's list filters and the last game opened, kept while you visit other areas. */
@@ -955,7 +958,8 @@ export function mountGames(root: HTMLElement): () => void {
       <button class="ui-btn ui-btn--icon" type="button" data-nav="next" title="Next move (→)" aria-label="Next move">${icon("chevron-right")}</button>
       <button class="ui-btn ui-btn--icon" type="button" data-nav="last" title="Last move (End)" aria-label="Last move">${icon("chevrons-right")}</button>
       <span class="bp__spacer"></span>
-      <button class="ui-btn ui-btn--ghost" type="button" id="gm-flip" title="Flip board (F)">${icon("refresh-ccw")}<span>Flip</span><kbd>F</kbd></button>`;
+      <button class="ui-btn ui-btn--ghost" type="button" id="gm-flip" title="Flip board (F)">${icon("refresh-ccw")}<span>Flip</span><kbd>F</kbd></button>
+      <button class="ui-btn ui-btn--ghost ui-btn--icon" type="button" id="gm-more" title="Analyse this game" aria-label="Analyse this game" aria-haspopup="dialog">${icon("ellipsis-vertical")}</button>`;
 
     // The engine bar and line have nowhere to go here: the review has the
     // engine's verdicts already.
@@ -988,6 +992,23 @@ export function mountGames(root: HTMLElement): () => void {
     page.head.querySelector<HTMLButtonElement>("#gm-tab-moves")!.onclick = () => setPane("moves");
     page.head.querySelector<HTMLButtonElement>("#gm-tab-review")!.onclick = () => setPane("review");
     page.foot.querySelector<HTMLButtonElement>("#gm-flip")!.onclick = () => board?.flip();
+    // Either way the game opens in a new tab, at the move and side now on the board.
+    page.foot.querySelector<HTMLButtonElement>("#gm-more")!.onclick = async () => {
+      const key = await actionMenu({
+        title: "Analyse this game",
+        iconName: "ellipsis-vertical",
+        actions: [
+          { key: "analysis", label: "Open on the Analysis board", iconName: "binoculars" },
+          { key: "lichess", label: "Analyse on Lichess", iconName: "external-link" },
+        ],
+      });
+      if (!key) return;
+      const side = board?.getOrientation() ?? "white";
+      if (key === "analysis") {
+        handToNewTab(chapterToPgn(chapterOfGame(g)), side, gamePath, true);
+        window.open(NEW_BOARD_URL, "_blank", "noopener");
+      } else if (gameChapter) window.open(lichessAnalysisUrl(gameChapter, gamePath, side), "_blank", "noopener");
+    };
     page.foot.querySelectorAll<HTMLButtonElement>("[data-nav]").forEach((b) => {
       b.onclick = () => stepGame(b.dataset.nav as "first" | "prev" | "next" | "last");
     });

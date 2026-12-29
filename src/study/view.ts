@@ -12,10 +12,13 @@ import { folderChoices } from "./save";
 import { exportCollection, exportFileName, parseCollection, pgnKey, type ImportedCollection } from "./collection";
 import { esc, fmtDate } from "../games/ui";
 import type { Key } from "chessground/types";
+import { lichessAnalysisUrl } from "../analysis/lichess";
+import { handToNewTab, NEW_BOARD_URL } from "../analysis/view";
 import { StudyBoard } from "./board";
 import { LiveEval } from "./eval";
 import { playMoveSound } from "../sound";
 import {
+  addExampleOnce,
   createChapter,
   createFolder,
   deleteChapter,
@@ -131,7 +134,7 @@ export function mountStudyArea(root: HTMLElement): () => void {
   /** The record waiting on the debounced save, if any. */
   let pending: StudyChapter | null = null;
 
-  let panelTab: "moves" | "chapters" = localStorage.getItem(PANEL_KEY) === "chapters" ? "chapters" : "moves";
+  let panelTab: "moves" | "chapters" = localStorage.getItem(PANEL_KEY) === "moves" ? "moves" : "chapters";
 
   // One board page: open-chapter tabs and actions in the header; the panel
   // holds the chapter, its moves and comment, or the chapter tree.
@@ -1438,6 +1441,8 @@ export function mountStudyArea(root: HTMLElement): () => void {
         { key: "fen", label: "Copy FEN", iconName: "copy" },
         { key: "copy", label: "Copy PGN", iconName: "copy" },
         { key: "export", label: "Download PGN", iconName: "download" },
+        { key: "analysis", label: "Open on the Analysis board", iconName: "binoculars" },
+        { key: "lichess", label: "Analyse on Lichess", iconName: "external-link" },
         { key: "branch", label: "Branch this line into a new chapter", iconName: "git-branch" },
         // Locked: nothing that changes or removes it. (The lock itself is under the board.)
         ...(record.locked
@@ -1464,6 +1469,12 @@ export function mountStudyArea(root: HTMLElement): () => void {
       } catch {
         toast("Could not reach the clipboard.");
       }
+    } else if (key === "analysis") {
+      // A copy, in a new tab: what's tried there leaves the chapter as it is.
+      handToNewTab(chapterToPgn(chapter), board?.getOrientation() ?? "white", path, false);
+      window.open(NEW_BOARD_URL, "_blank", "noopener");
+    } else if (key === "lichess") {
+      window.open(lichessAnalysisUrl(chapter, path, board?.getOrientation() ?? "white"), "_blank", "noopener");
     } else if (key === "export") void exportChapter(record.id);
     else if (key === "rename") void renameChapter(record.id);
     else if (key === "clear") void clearMoves();
@@ -1748,6 +1759,7 @@ export function mountStudyArea(root: HTMLElement): () => void {
 
   void (async () => {
     const moved = await migrateLegacySaved();
+    await addExampleOnce();
     await loadAll();
     // Reopen last session's tabs, skipping any chapter deleted since.
     const saved = loadTabs();
@@ -1758,7 +1770,12 @@ export function mountStudyArea(root: HTMLElement): () => void {
     tabs = loaded.filter((t): t is Tab => !!t);
     const first = tabs.find((t) => t.id === saved.active) ?? tabs[0] ?? null;
     if (first) activate(first);
-    else if (chapters[0]) await openChapter(chapters[0].id);
+    else if (chapters[0]) {
+      // Opened for you, not picked: stay on the panel's tab (Chapters, at first).
+      const panel = panelTab;
+      await openChapter(chapters[0].id);
+      panelTab = panel;
+    }
     render();
     if (moved) toast(`${moved} saved position${moved === 1 ? "" : "s"} moved into Study.`);
   })();

@@ -26,6 +26,7 @@ import type { Key } from "chessground/types";
 import { StudyBoard } from "../study/board";
 import { LiveEval } from "../study/eval";
 import { saveLineToStudy } from "../study/save";
+import { lichessAnalysisUrl } from "./lichess";
 import { mountEditor } from "./editor";
 import { checkPosition, looksLikeFen } from "./fen";
 import { playMoveSound } from "../sound";
@@ -66,20 +67,90 @@ type Tab = "moves" | "games" | "review";
 /** Set by Play's "Analyse": open on Review and analyse the game at once. */
 const CHECK_KEY = "mcs.analysis.checkNow";
 
+/** Set in a tab opened from Games or Study: that tab has a board of its own. */
+const OWN_KEY = "mcs.analysis.ownBoard";
+/** A line on its way to a new tab, which takes it as it opens. */
+const HANDOFF_KEY = "mcs.analysis.handoff";
+/** The address a new tab opens at to take that line. */
+export const NEW_BOARD_URL = "/analysis?board=new";
+
+/**
+ * Where this tab keeps its board. Normally localStorage, the one Analysis board
+ * you come back to; a tab opened from Games or Study keeps its line to itself, so the
+ * line on that board is left alone.
+ */
+const boardStore = (): Storage => (sessionStorage.getItem(OWN_KEY) === "1" ? sessionStorage : localStorage);
+
+/** Puts a line in `store`; with `review`, to open on Review and be analysed at once. */
+function putGame(store: Storage, pgn: string, orientation: string, path: string | null, review: boolean): void {
+  store.setItem(PGN_KEY, pgn);
+  if (path === null) store.removeItem(PATH_KEY);
+  else store.setItem(PATH_KEY, path);
+  store.setItem(ORI_KEY, orientation);
+  store.setItem(TAB_KEY, review ? "review" : "moves");
+  if (review) store.setItem(CHECK_KEY, "1");
+  else store.removeItem(CHECK_KEY);
+}
+
 /**
  * Puts a finished game on the Analysis board, seen from `orientation`, to be
  * analysed as soon as the page opens. Navigate to /analysis after.
  */
 export function openInAnalysis(pgn: string, orientation: "white" | "black"): void {
   try {
-    localStorage.setItem(PGN_KEY, pgn);
-    localStorage.removeItem(PATH_KEY); // the end of the game
-    localStorage.setItem(ORI_KEY, orientation);
-    localStorage.setItem(TAB_KEY, "review");
-    localStorage.setItem(CHECK_KEY, "1");
+    putGame(boardStore(), pgn, orientation, null, true);
   } catch {
     /* private mode */
   }
+}
+
+/**
+ * Leaves a line for a new tab, opened at NEW_BOARD_URL right after: there it
+ * gets a board of its own, at `path`. `review`: analyse it as a finished game.
+ */
+export function handToNewTab(pgn: string, orientation: "white" | "black", path: Path, review: boolean): void {
+  try {
+    localStorage.setItem(HANDOFF_KEY, JSON.stringify({ pgn, orientation, path, review }));
+  } catch {
+    /* private mode */
+  }
+}
+
+/** In that new tab: take the line, and give the tab its own board. */
+function takeHandoff(): void {
+  if (new URLSearchParams(location.search).get("board") !== "new") return;
+  try {
+    const raw = localStorage.getItem(HANDOFF_KEY);
+    if (raw) {
+      localStorage.removeItem(HANDOFF_KEY);
+      const h = JSON.parse(raw) as { pgn: string; orientation: string; path: Path; review: boolean };
+      sessionStorage.setItem(OWN_KEY, "1");
+      putGame(sessionStorage, h.pgn, h.orientation, JSON.stringify(h.path), h.review);
+    }
+  } catch {
+    /* private mode */
+  }
+  history.replaceState(history.state, "", "/analysis");
+}
+
+/** One of your games as a chapter: its moves, and who played whom. */
+export function chapterOfGame(game: GameRec): Chapter {
+  return chapterFromSans(game.moves, {
+    headers: {
+      White: game.white,
+      Black: game.black,
+      Result:
+        game.result === "draw"
+          ? "1/2-1/2"
+          : (game.result === "win") === (game.myColor === "w")
+            ? "1-0"
+            : "0-1",
+      Date: new Date(game.endTime).toISOString().slice(0, 10).replace(/-/g, "."),
+      Site: game.url,
+      ECO: game.eco ?? "",
+      Opening: game.openingName,
+    },
+  });
 }
 
 /** How many hits to draw. Beyond this the list stops being a list. */
@@ -93,6 +164,8 @@ interface Filters {
 }
 
 export function mountAnalysisArea(root: HTMLElement): () => void {
+  takeHandoff();
+  const store = boardStore();
   let accounts: Account[] = [];
   /** Every account's games, by id — the hit list needs them to render. */
   let gamesById = new Map<string, GameRec>();
@@ -103,7 +176,7 @@ export function mountAnalysisArea(root: HTMLElement): () => void {
   let board: StudyBoard | null = null;
   let evalOn = localStorage.getItem(EVAL_KEY) !== "0";
   let orientation: "white" | "black" =
-    localStorage.getItem(ORI_KEY) === "black" ? "black" : "white";
+    store.getItem(ORI_KEY) === "black" ? "black" : "white";
   const live = new LiveEval();
 
   /** The game currently loaded onto the board, if any. */
@@ -115,10 +188,10 @@ export function mountAnalysisArea(root: HTMLElement): () => void {
   /** Set while the board editor is open; tears it down. */
   let closeEditor: (() => void) | null = null;
   /** The panel's tab: the move list, or the games that reached this position. */
-  const savedTab = localStorage.getItem(TAB_KEY);
+  const savedTab = store.getItem(TAB_KEY);
   let tab: Tab = savedTab === "games" || savedTab === "review" ? savedTab : "moves";
-  const checkNow = localStorage.getItem(CHECK_KEY) === "1";
-  localStorage.removeItem(CHECK_KEY);
+  const checkNow = store.getItem(CHECK_KEY) === "1";
+  store.removeItem(CHECK_KEY);
   /** The blunder check of the main line: kept in memory only, never saved. */
   let check:
     | { kind: "idle" }
@@ -155,13 +228,13 @@ export function mountAnalysisArea(root: HTMLElement): () => void {
   // ── Persistence ───────────────────────────────────────────────────────
 
   function loadChapter(): Chapter {
-    const pgn = localStorage.getItem(PGN_KEY);
+    const pgn = store.getItem(PGN_KEY);
     return pgn ? parseChapter(pgn) : emptyChapter();
   }
 
   function loadPath(c: Chapter): Path {
     try {
-      const raw = JSON.parse(localStorage.getItem(PATH_KEY) ?? "[]") as Path;
+      const raw = JSON.parse(store.getItem(PATH_KEY) ?? "[]") as Path;
       // A stored path can outlive the line it pointed into; fall back to the end.
       return Array.isArray(raw) && nodeAt(c, raw) ? raw : mainlineEnd(c);
     } catch {
@@ -171,9 +244,9 @@ export function mountAnalysisArea(root: HTMLElement): () => void {
 
   function persist() {
     try {
-      localStorage.setItem(PGN_KEY, chapterToPgn(chapter));
-      localStorage.setItem(PATH_KEY, JSON.stringify(path));
-      localStorage.setItem(ORI_KEY, orientation);
+      store.setItem(PGN_KEY, chapterToPgn(chapter));
+      store.setItem(PATH_KEY, JSON.stringify(path));
+      store.setItem(ORI_KEY, orientation);
     } catch {
       /* private mode */
     }
@@ -225,6 +298,7 @@ export function mountAnalysisArea(root: HTMLElement): () => void {
         { key: "fen", label: "Copy FEN", iconName: "copy" },
         { key: "pgn", label: "Copy PGN", iconName: "copy" },
         { key: "download", label: "Download PGN", iconName: "download" },
+        { key: "lichess", label: "Analyse on Lichess", iconName: "external-link" },
         { key: "clear", label: "Clear all moves", iconName: "eraser", danger: true },
       ],
     });
@@ -240,6 +314,8 @@ export function mountAnalysisArea(root: HTMLElement): () => void {
       a.download = "analysis.pgn";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } else if (key === "lichess") {
+      window.open(lichessAnalysisUrl(chapter, path, orientation), "_blank", "noopener");
     } else if (key === "clear") void reset();
   }
 
@@ -325,7 +401,7 @@ export function mountAnalysisArea(root: HTMLElement): () => void {
   function setTab(t: Tab) {
     tab = t;
     try {
-      localStorage.setItem(TAB_KEY, t);
+      store.setItem(TAB_KEY, t);
     } catch {
       /* private mode */
     }
@@ -784,22 +860,7 @@ export function mountAnalysisArea(root: HTMLElement): () => void {
    * forward plays out what actually happened, which is the point of clicking.
    */
   function loadGame(game: GameRec, ply: number) {
-    chapter = chapterFromSans(game.moves, {
-      headers: {
-        White: game.white,
-        Black: game.black,
-        Result:
-          game.result === "draw"
-            ? "1/2-1/2"
-            : (game.result === "win") === (game.myColor === "w")
-              ? "1-0"
-              : "0-1",
-        Date: new Date(game.endTime).toISOString().slice(0, 10).replace(/-/g, "."),
-        Site: game.url,
-        ECO: game.eco ?? "",
-        Opening: game.openingName,
-      },
-    });
+    chapter = chapterOfGame(game);
     // Only the main line exists in a game, so the path to ply N is N zeroes.
     path = Array.from({ length: Math.min(ply, game.moves.length) }, () => 0);
     loaded = game;

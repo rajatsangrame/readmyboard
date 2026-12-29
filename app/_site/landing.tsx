@@ -223,7 +223,11 @@ export function Landing() {
             <div>
               <p className="lp-lbl">About</p>
               <h2 className="lp-h2">Rajat Sangrame</h2>
-              <p className="lp-sub">Developer</p>
+              <p className="lp-sub">
+                <a className="lp-coach" href={CHESSDIAL_URL} target="_blank" rel="noopener">
+                  ChessDial <External />
+                </a>
+              </p>
             </div>
             <div className="lp-prose">
               <p className="lp-big">Hi, I&apos;m Rajat. I&apos;m a developer by profession and a hobby chess player.</p>
@@ -238,15 +242,6 @@ export function Landing() {
                 I&apos;m learning.
               </p>
               <p className="lp-p2">I&apos;m still working on it, adding whatever makes my own chess journey a little better.</p>
-              <p className="lp-p2">
-                If you&apos;re a beginner working towards your first FIDE rating, I&apos;m available for 1-on-1 chess
-                lessons on ChessDial.
-              </p>
-              <div className="lp-actions lp-actions--top">
-                <a className="lp-btn" href={CHESSDIAL_URL} target="_blank" rel="noopener">
-                  <External /> Coach profile on ChessDial
-                </a>
-              </div>
             </div>
           </div>
         </section>
