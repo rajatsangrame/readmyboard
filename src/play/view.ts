@@ -38,6 +38,9 @@ const LOBBY_TAB_KEY = "play.lobbyTab";
 /** The first-visit disclaimer was accepted. */
 const DISCLAIMER_KEY = "play.disclaimerAccepted";
 
+/** Show "Hear a move": previews and local dev, not production (next.config.ts). */
+const SHOW_HEAR_MOVE = process.env.NEXT_PUBLIC_HEAR_MOVE === "1";
+
 /** The lobby's sections, one at a time. */
 type LobbyTab = "new" | "camera" | "speech";
 const LOBBY_TABS: { id: LobbyTab; label: string; icon: string }[] = [
@@ -1474,7 +1477,7 @@ export function mountPlayArea(root: HTMLElement): () => void {
     const st = speaker.settings;
     // "Hear a move" only on the Speech tab before a game; not in the
     // Speech settings during one.
-    const hear = !!el.dataset.pane;
+    const hear = SHOW_HEAR_MOVE && !!el.dataset.pane;
     el.innerHTML = `
       <h2 class="pl-h">Speech</h2>
       <label class="chk"><input type="checkbox" id="pl-tts-on" ${st.enabled ? "checked" : ""}><span>Speak opponent's moves and game events</span></label>

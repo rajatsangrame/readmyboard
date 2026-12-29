@@ -4,9 +4,11 @@ const nextConfig: NextConfig = {
   // Books not published yet (#private-books) are left out of production: the
   // import loads an empty list instead. Vercel sets VERCEL_ENV to "production"
   // only for the production deploy.
-  // The camera feed's hand dots are for testing: previews and local dev only.
+  // For testing, so previews and local dev only: the camera feed's hand dots,
+  // and "Hear a move" on Play's Speech tab.
   env: {
     NEXT_PUBLIC_HAND_POINTS: process.env.VERCEL_ENV === "production" ? "" : "1",
+    NEXT_PUBLIC_HEAR_MOVE: process.env.VERCEL_ENV === "production" ? "" : "1",
   },
   ...(process.env.VERCEL_ENV === "production" && {
     turbopack: { resolveAlias: { "#private-books": "./src/data/no-private-books.ts" } },
