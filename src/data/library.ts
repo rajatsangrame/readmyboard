@@ -20,6 +20,12 @@ export interface BookInfo {
   chapters: Chapter[];
 }
 
+/**
+ * The day the books last changed, shown on the Library page. Set by hand when
+ * lessons, puzzles or books are added or changed, not for other work on the app.
+ */
+export const LIBRARY_UPDATED = "2026-12-28";
+
 export const library: BookInfo[] = [
   {
     id: "fundamentals",

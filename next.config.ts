@@ -1,14 +1,4 @@
-import { execFileSync } from "node:child_process";
 import type { NextConfig } from "next";
-
-/** When the app last changed: the latest commit's date, or now without git. */
-function lastUpdated(): string {
-  try {
-    return execFileSync("git", ["log", "-1", "--format=%cI"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || new Date().toISOString();
-  } catch {
-    return new Date().toISOString();
-  }
-}
 
 const nextConfig: NextConfig = {
   // Books not published yet (#private-books) are left out of production: the
@@ -17,7 +7,6 @@ const nextConfig: NextConfig = {
   // The camera feed's hand dots are for testing: previews and local dev only.
   env: {
     NEXT_PUBLIC_HAND_POINTS: process.env.VERCEL_ENV === "production" ? "" : "1",
-    NEXT_PUBLIC_UPDATED: lastUpdated(), // shown at the top of the Library page
   },
   ...(process.env.VERCEL_ENV === "production" && {
     turbopack: { resolveAlias: { "#private-books": "./src/data/no-private-books.ts" } },

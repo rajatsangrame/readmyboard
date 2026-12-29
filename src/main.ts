@@ -8,6 +8,7 @@ import {
   type ChapterExercises,
 } from "./data/sections";
 import {
+  LIBRARY_UPDATED,
   library,
   findBook,
   hasContent,
@@ -507,11 +508,11 @@ function renderLibrary() {
   paintIcons();
 }
 
-/** "Updated 28 Dec 2026": the date of the latest commit, set at build time (next.config.ts).
+/** "Updated 28 Dec 2026": the day the books last changed (LIBRARY_UPDATED).
  * In the header's right corner; phones have no header, so there it sits beside the title. */
 function updatedLabel(): string {
-  const at = Date.parse(process.env.NEXT_PUBLIC_UPDATED ?? "");
-  return at ? `<span class="lib-updated">Updated ${esc(fmtDate(at))}</span>` : "";
+  // Midday local time: the same date in every time zone.
+  return `<span class="lib-updated">Updated ${esc(fmtDate(Date.parse(`${LIBRARY_UPDATED}T12:00`)))}</span>`;
 }
 
 // ── A book's page ────────────────────────────────────────────────────────

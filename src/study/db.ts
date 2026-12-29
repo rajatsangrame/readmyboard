@@ -356,7 +356,8 @@ export async function addExampleOnce(): Promise<void> {
     pgn: EXAMPLE_PGN,
     startFen: START_FEN,
     orientation: "white",
-    locked: true,
+    // A sample: theirs to change or delete right away.
+    locked: false,
     createdAt: now,
     updatedAt: now,
     owner: LOCAL_OWNER,
